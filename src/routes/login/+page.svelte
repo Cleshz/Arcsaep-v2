@@ -73,7 +73,7 @@
 	});
 
 	onMount(() => {
-		if($currentUser!=''){
+		if($currentUser){
 			window.location.href = "/home";
 		}
 	})

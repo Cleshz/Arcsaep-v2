@@ -87,7 +87,7 @@
 		>
 		<Popover
 			triggeredBy="#user"
-			trigger="hover"
+			trigger="click"
 			{placement}
 			class="text-l bg-primary w-60 rounded-lg border-none pl-2 
 			font-light shadow-xl shadow-black"

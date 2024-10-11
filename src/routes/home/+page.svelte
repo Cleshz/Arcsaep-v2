@@ -85,7 +85,7 @@
         <h5>Token: {token}</h5>
       </div>
   
-      <div class="text-white   mt-5">
+      <div class="text-white mt-5">
         <div class="text-gray-100 font-bold text-base 2xl:text-lg">
           <h1 class=" text-xl">&gt; Welcome to ARSAEP</h1>
             <br/><br/>
