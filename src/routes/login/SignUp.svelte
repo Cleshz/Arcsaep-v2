@@ -4,7 +4,6 @@
   import { ClientResponseError } from "pocketbase";
   import { openModal } from "svelte-modals";
   import { Modals, closeModal } from "svelte-modals";
-  import { fade } from "svelte/transition";
   import SuccessModal from "$lib/Modal/SuccessModal.svelte";
   import FaCheck from "svelte-icons/fa/FaCheck.svelte";
   import FaTimes from "svelte-icons/fa/FaTimes.svelte";
@@ -70,7 +69,7 @@
       email = "";
       passwordConfirm = "";
 
-      openModal(Modal, {
+      openModal(SuccessModal, {
         title: "Success!",
         message: "Check your Mail for the Verification Link!",
       });

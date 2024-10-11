@@ -1,6 +1,5 @@
 <script lang="ts">
   // @ts-nocheck
-  import FaTimes from "svelte-icons/fa/FaTimes.svelte";
   import FaUserSlash from "svelte-icons/fa/FaUserSlash.svelte";
   import { closeModal } from "svelte-modals";
   import { fly, scale } from "svelte/transition";

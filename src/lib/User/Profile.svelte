@@ -9,8 +9,8 @@
   import { fade } from "svelte/transition";
   import { Modals, closeModal } from "svelte-modals";
   import { openModal } from "svelte-modals";
-  import SModal from "../modals/SuccessModal.svelte";
-  import FModal from "../modals/FailModal.svelte";
+  import SuccessModal from "$lib/Modal/SuccessModal.svelte";
+  import FailModal from "$lib/Modal/FailModal.svelte";
 
   let avatar: string;
   let displayName: string;
@@ -86,7 +86,7 @@
       disabled = true;
       const record = await pb.collection("users").update($currentUser.id, data);
 
-      openModal(SModal, {
+      openModal(SuccessModal, {
         title: "Success!",
         message: "Changes have been Saved!",
       });
@@ -95,7 +95,7 @@
         try {
           let nameError = error.response.data.username.message;
           // console.log(nameError);
-          openModal(FModal, {
+          openModal(FailModal, {
             title: "Failed!",
             message: nameError,
           });
@@ -104,7 +104,7 @@
           if (
             error.response.data.avatar.code == "validation_invalid_mime_type"
           ) {
-            openModal(FModal, {
+            openModal(FailModal, {
               title: "Failed!",
               message: "Invalid file format! Only jpg/png!",
             });

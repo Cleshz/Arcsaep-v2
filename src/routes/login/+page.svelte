@@ -1,8 +1,8 @@
 <script lang="ts">
 	import Particles, { particlesInit } from '@tsparticles/svelte';
 	import { loadSlim } from '@tsparticles/slim';
-	import Login from '$lib/Login/Login.svelte';
-	import SignUp from '$lib/Login/SignUp.svelte';
+	import Login from './Login.svelte';
+	import SignUp from './SignUp.svelte';
 	import { currentUser, pb } from '$lib/pocketbase';
 	import { onMount } from 'svelte';
 

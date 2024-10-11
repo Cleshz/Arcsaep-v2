@@ -34,12 +34,34 @@ body {
 	font-family: 'Open Sans', sans-serif;
 }
 
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 .poppins {
+	font-family: 'Poppins', sans-serif;
+}
+p {
+	cursor: default;
+}
+
+a {
+	text-decoration: none;
+}
+
+span {
+	font-family: inherit;
+	font-weight: inherit;
+}
+
+.bgGrid {
+	background-size: 40px 40px;
+	background-image: linear-gradient(to right, white 1px, transparent 1px),
+		linear-gradient(to bottom, grey 1px, transparent 1px);
+}
 section {
 	height: 100vh;
 	scroll-snap-align: start;
 	scroll-snap-stop: always;
-}
-html {
-	scroll-behavior: smooth;
-	scroll-snap-type: y mandatory;
 }

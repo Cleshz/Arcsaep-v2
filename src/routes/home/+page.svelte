@@ -1,16 +1,16 @@
 <script lang="ts">
-    import Carousel from "$lib/Carousels/Carousel.svelte";
+    import Carousel from "./Carousels/Carousel.svelte";
     import { currentUser, pb } from "$lib/pocketbase";
     import { onMount } from "svelte";
   
-    import ChallengesText from "$lib/HomeText/ChallengesText.svelte";
-    import HelpText from "$lib/HomeText/HelpText.svelte";
-    import StoreText from "$lib/HomeText/StoreText.svelte";
-    import TournamentText from "$lib/HomeText/TournamentText.svelte";
-    import Leaderboard from "$lib/HomeText/Leaderboard.svelte";
+    import ChallengesText from "./HomeText/ChallengesText.svelte";
+    import HelpText from "./HomeText/HelpText.svelte";
+    import StoreText from "./HomeText/StoreText.svelte";
+    import TournamentText from "./HomeText/TournamentText.svelte";
+    import Leaderboard from "./HomeText/Leaderboard.svelte";
     import AdminCard from "$lib/User/AdminCard.svelte";
-    import ThreeDCarousel from "$lib/Carousels/ThreeDCarousel.svelte";
-	import Header from "$lib/Navbar/Header.svelte";
+    import ThreeDCarousel from "./Carousels/ThreeDCarousel.svelte";
+	import Header from "../Navbar/Header.svelte";
   
     let score = "0";
     let token = "0";

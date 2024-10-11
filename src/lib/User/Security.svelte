@@ -2,7 +2,7 @@
   import { currentUser, pb } from "../pocketbase";
   import { Modals, closeModal } from "svelte-modals";
   import { openModal } from "svelte-modals";
-  import Confirmation from "../modals/Confirmation.svelte";
+  import Confirmation from "$lib/Modal/Confirmation.svelte";
 
   let email: string = $currentUser.email;
   let message: string = "";

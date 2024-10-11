@@ -1,5 +1,5 @@
 <script>
-	import NavBar from '$lib/Navbar/NavBar.svelte';
+	import NavBar from './Navbar/NavBar.svelte';
 	import '../app.css';
 	export let data;
 	import { currentUser } from '$lib/pocketbase';
