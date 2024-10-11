@@ -4,7 +4,12 @@ export default {
 	content: ['./src/**/*.{html,js,svelte,ts}'],
 
 	theme: {
-		extend: {}
+		extend: {
+			colors: {
+				primary: '#202225',
+				secondary: '#5865F2'
+			}
+		}
 	},
 
 	plugins: []
