@@ -4,5 +4,9 @@
 	export let data;
 </script>
 
-<NavBar urlParams={data.url} />
-<slot></slot>
+{#if data.url != '/'}
+	<NavBar urlParams={data.url} />
+	<div class="ml-24"><slot /></div>
+{:else}
+	<slot></slot>
+{/if}

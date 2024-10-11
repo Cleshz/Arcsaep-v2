@@ -18,7 +18,7 @@
 	import FaFacebookMessenger from 'svelte-icons/fa/FaFacebookMessenger.svelte';
 	import { slide, fade } from 'svelte/transition';
 
-	export let urlParams="";
+	export let urlParams = '';
 	let placement: string = 'right';
 	let multiplier: number = 1;
 	let streak: number = 0;
@@ -29,20 +29,22 @@
 	}
 
 	async function getStreak() {
-		const record: any = await pb.collection('data').getList(1, 50, {
-			filter: `user = "${$currentUser.id}"`
-		});
-		// console.log(record);
-		if (record.items == 0) {
-			console.log('Empty');
-		} else {
-			streak = record.items[0].streak;
-			if (streak < 7) {
-				multiplier = streak * 0.25 + 1;
+		try {
+			const record: any = await pb.collection('data').getList(1, 50, {
+				filter: `user = "${$currentUser.id}"`
+			});
+			// console.log(record);
+			if (record.items == 0) {
+				console.log('Empty');
 			} else {
-				multiplier = 2.5;
+				streak = record.items[0].streak;
+				if (streak < 7) {
+					multiplier = streak * 0.25 + 1;
+				} else {
+					multiplier = 2.5;
+				}
 			}
-		}
+		} catch (error) {}
 	}
 	onMount(() => {
 		getStreak();
@@ -83,6 +85,66 @@
 		<Button on:mouseenter={getStreak} id="user" class="absolute bottom-0 -ml-3"
 			><SidebarIcon icon={FaUserCog} text="User" /></Button
 		>
+		<Popover
+			triggeredBy="#user"
+			trigger="hover"
+			{placement}
+			class="text-l bg-primary w-60 rounded-lg border-none pl-2 
+			font-light shadow-xl shadow-black"
+			transition={slide}
+		>
+			<Button id="streak">
+				<button class="userIcon mt-2">
+					<div class="fixed left-24 float-left w-14 pl-3">
+						<img
+							class="max-w-8"
+							src="https://media.tenor.com/VUH3A7tK-qgAAAAi/dm4uz3-foekoe.gif"
+							alt=""
+						/>
+					</div>
+					<span class="iconText mb-4 pl-7 pt-2">{streak} days</span>
+				</button>
+			</Button>
+
+			<Popover
+				transition={slide}
+				offset="10"
+				class="userIcon w- ml-8 border-none bg-transparent font-bold text-white shadow-none"
+				triggeredBy="#streak"
+				trigger="hover"
+				><p>Current Multiplier</p>
+				<span class="mt-0 pt-0 text-lg font-extrabold text-yellow-300 shadow-yellow-300"
+					>{multiplier}x</span
+				></Popover
+			>
+
+			<a class="userIcon mb-0 mt-0" href="/user">
+				<div class=" ml-1 text-gray-500">
+					<img
+						src={$currentUser?.avatar
+							? `${pbLink}/api/files/_pb_users_auth_/${$currentUser?.id}/${$currentUser?.avatar}`
+							: `https://api.dicebear.com/8.x/identicon/svg?seed=${$currentUser?.name}`}
+						alt=""
+						class="h-12 w-12 rounded-full border-2 border-zinc-700 object-contain"
+					/>
+				</div>
+				<span class="iconText pl-1 pt-2">{$currentUser.username}</span>
+			</a>
+
+			<a class="userIcon mb-2 mt-2" href="/me">
+				<div class="float-left h-10 w-12 text-gray-500 duration-1000 hover:rotate-180">
+					<MdSettings />
+				</div>
+				<span class="iconText pt-1">Settings</span>
+			</a>
+
+			<button class="userIcon mb-2 mt-2" on:click={signout}>
+				<div class="float-left h-8 w-12 text-gray-500">
+					<FaSignOutAlt />
+				</div>
+				<span class="iconText pt-0">Logout</span>
+			</button>
+		</Popover>
 	</div>
 </div>
 

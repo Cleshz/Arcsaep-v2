@@ -2,6 +2,44 @@
 @import 'tailwindcss/components';
 @import 'tailwindcss/utilities';
 
-body{
-    background-color: black;
-  }
+html {
+	scroll-behavior: smooth;
+	scroll-snap-type: y mandatory;
+}
+
+:root {
+	color-scheme: dark;
+}
+:root ::-webkit-scrollbar {
+	width: 6px;
+	height: 10px;
+	background-color: black;
+	border-radius: 5px;
+	box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+}
+:root ::-webkit-scrollbar-thumb {
+	background-color: rgba(168, 165, 165, 0.2);
+	border-radius: 5px;
+	box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+}
+:root ::-webkit-scrollbar-thumb:hover {
+	background-color: rgba(255, 0, 0, 0.75);
+}
+
+body {
+	background-color: black;
+}
+
+* {
+	font-family: 'Open Sans', sans-serif;
+}
+
+section {
+	height: 100vh;
+	scroll-snap-align: start;
+	scroll-snap-stop: always;
+}
+html {
+	scroll-behavior: smooth;
+	scroll-snap-type: y mandatory;
+}
