@@ -51,49 +51,49 @@
 	<center><div class="mb-6 text-2xl text-white">We Are Here To Help You</div></center>
 	<div class="flex w-full max-w-screen-lg flex-wrap justify-center">
 		<div class="m-2 w-full sm:w-1/2 md:w-1/4">
-			<a class="helpCard" href="/help/page?S1A1">
+			<a class="helpCard" href="/help/S1A1">
 				<span class="h-12"><FaUsers /></span><br />
 				Account Section
 			</a>
 		</div>
 		<div class="m-2 w-full sm:w-1/2 md:w-1/4">
-			<a class="helpCard" href="/help/page?S2A1">
+			<a class="helpCard" href="/help/S2A1">
 				<span class="h-12"><FaStore /></span><br />
 				Store Section
 			</a>
 		</div>
 		<div class="m-2 w-full sm:w-1/2 md:w-1/4">
-			<a class="helpCard" href="/help/page?S3A1">
+			<a class="helpCard" href="/help/S3A1">
 				<span class="h-12"><GiTrophyCup /></span><br />
 				Tournament
 			</a>
 		</div>
 		<div class="m-2 w-full sm:w-1/2 md:w-1/4">
-			<a class="helpCard" href="/help/page?S4A1">
+			<a class="helpCard" href="/help/S4A1">
 				<span class="h-12"><MdEvent /></span><br />
 				Event
 			</a>
 		</div>
 		<div class="m-2 w-full sm:w-1/2 md:w-1/4">
-			<a class="helpCard" href="/help/page?S5A1">
+			<a class="helpCard" href="/help/S5A1">
 				<span class="h-12"><GiStrongMan /></span><br />
 				Challenge Section
 			</a>
 		</div>
 		<div class="m-2 w-full sm:w-1/2 md:w-1/4">
-			<a class="helpCard" href="/help/page?S6A1">
+			<a class="helpCard" href="/help/S6A1">
 				<span class="h-12"><GiTwoCoins /></span><br />
 				Point and Token System
 			</a>
 		</div>
 		<div class="m-2 w-full sm:w-1/2 md:w-1/4">
-			<a class="helpCard" href="/help/page?S7A1">
+			<a class="helpCard" href="/help/S7A1">
 				<span class="h-12"><MdAirplay /></span><br />
 				Technical Issue /<br/> Troubleshooting
 			</a>
 		</div>
 		<div class="m-2 w-full sm:w-1/2 md:w-1/4">
-			<a class="helpCard" href="/help/page?S8A1">
+			<a class="helpCard" href="/help/S8A1">
 				<span class="h-12"><GoQuestion /></span><br />
 				General Queries
 			</a>
