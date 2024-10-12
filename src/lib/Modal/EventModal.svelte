@@ -1,5 +1,5 @@
 <script lang="ts">
-  //@ts-ignore
+  //@ts-nocheck
   import IoMdCloseCircle from "svelte-icons/io/IoMdCloseCircle.svelte";
   import { closeModal } from "svelte-modals";
   import { fly } from "svelte/transition";
@@ -51,7 +51,9 @@
             <article class="content">
               {image.description}
             </article>
-            <img src={image.url} alt={image} class="" />
+            <div class="px-40 -ml-20">
+            <img src={image.url} alt={image} class="border"/>
+          </div>
           </section>
         {/each}
       </body>
