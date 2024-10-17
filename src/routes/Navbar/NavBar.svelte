@@ -16,6 +16,7 @@
 	import TiEye from 'svelte-icons/ti/TiEye.svelte';
 	import FaSignOutAlt from 'svelte-icons/fa/FaSignOutAlt.svelte';
 	import FaFacebookMessenger from 'svelte-icons/fa/FaFacebookMessenger.svelte';
+	import IoIosPeople from 'svelte-icons/io/IoIosPeople.svelte'
 	import { slide, fade } from 'svelte/transition';
 	
 
@@ -59,7 +60,8 @@
 		{ href: '/store', icon: FaStoreAlt, text: 'Store' },
 		{ href: '/chat', icon: FaFacebookMessenger, text: 'Chat' },
 		{ href: '/help', icon: FaMedkit, text: 'Help' },
-		{ href: '/analysis', icon: TiEye, text: 'Analysis' }
+		{ href: '/analysis', icon: TiEye, text: 'Analysis' },
+		{ href: '/team', icon: IoIosPeople, text: 'Create a Team' }
 	];
 </script>
 
