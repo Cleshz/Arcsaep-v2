@@ -128,7 +128,7 @@
     }
   
     .image-tourny {
-      background-image: url("\ assets\\Banners\\Banner1.png");
+      background-image: url("assets\\Banners\\Banner1.png");
       background-size: contain;
       background-repeat: no-repeat;
       width: 100%;
