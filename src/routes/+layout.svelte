@@ -6,8 +6,8 @@
 	import { onMount } from 'svelte';
 
 	onMount(() => {
-		if (!$currentUser && data.url != '/login') {
-			window.location.href = '/login';
+		if (!currentUser) {
+			console.log("User not logged in, but not redirecting to /login");
 		}
 	});
 </script>

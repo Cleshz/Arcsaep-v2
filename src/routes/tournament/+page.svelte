@@ -2,13 +2,20 @@
     import Header from '../Navbar/Header.svelte';
     let timer: string = new Date().toLocaleTimeString();
     import { onMount } from 'svelte';
+    import { goto } from '$app/navigation';
+	import { Group } from 'flowbite-svelte';
   
-    let countdownDate: Date = new Date('2024-08-17T23:59:59');
+    let countdownDate: Date = new Date('2024-12-30T23:59:59');
     let days: number;
     let hours: number;
     let minutes: number;
     let seconds: number;
     let status: string;
+
+    async function register(){
+      window.location.href = "/register";
+      // goto("/register");
+    }
   
     function updateCountdown() {
       const now = new Date().getTime();
@@ -66,20 +73,41 @@
       
     </div>
   
+    <script lang="ts">
+      // ... other imports and variables ...
+    
+      async function register() {
+        // You can use goto for client-side navigation
+        await goto("/register");  // Ensure you import { goto } from '$app/navigation';
+      }
+    </script>
+    
     <div class="flex flex-row">
-      <div class=" image-tourny h-80 w-0  border-r-0 rounded-b-lg"></div>
-      <div class=" text-lg m-20 mt-8 w-96">
+      <div class="image-tourny h-80 w-0 border-r-0 rounded-b-lg"></div>
+      <div class="text-lg m-20 mt-8 w-96">
         Rakathon is a hackathon where tech enthusiasts collaborate to create
         innovative solutions, with mentorship, networking, and prizes enhancing
         the experience.
         <br />
-        <button
-          class="text-center px-20 py-1 mt-10 mb-5 magic1 transition-colors duration-300 rounded-xl font-bold border border-gray-800"
-        >
-          Register!
-        </button>
+        {#if status == "Ongoing"}
+          <button
+            class="text-center px-20 py-1 mt-10 mb-5 magic1 transition-colors duration-300 rounded-xl font-bold border border-gray-800"
+            on:click={register}
+          >
+            Register!
+          </button>
+        {:else}
+          <button
+            class="text-center px-20 py-1 mt-10 mb-5 magic1 transition-colors duration-300 rounded-xl font-bold border border-gray-800 cursor-not-allowed opacity-50"
+            disabled
+          >
+            Registration Closed
+          </button>
+        {/if}
       </div>
     </div>
+    
+
   </div>
   
   <div class="m-12 mt-10 mb-2 text-3xl font-bold rounded-md">
