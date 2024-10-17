@@ -2,8 +2,8 @@
     import { goto } from '$app/navigation';
 </script>
 
-<div class="bg-gradient-to-br from-blue-500 to-purple-600 min-h-screen flex flex-col">
-  <h1 class="text-5xl font-bold text-white mb-4 drop-shadow-lg py-4 px-6">
+<div class="bg-gradient-to-br from-black to-red-800 min-h-screen flex flex-col">
+  <h1 class="text-5xl font-bold text-red-700 mb-4 drop-shadow-lg py-4 px-6">
     ARCSAEP
   </h1>
   
