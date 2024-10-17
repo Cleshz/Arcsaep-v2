@@ -122,12 +122,12 @@
     <div
       class=" fontcard3 border-neutral-700 border-2 h-96 w-96 m-12 mt-4 py-40 rounded-lg"
     >
-      Comming soon...
+      Coming soon...
     </div>
     <div
       class=" fontcard3 border-neutral-700 border-2 h-96 w-96 m-12 mt-4 py-40 rounded-lg"
     >
-      Comming soon...
+      Coming soon...
     </div>
   </div>
   
