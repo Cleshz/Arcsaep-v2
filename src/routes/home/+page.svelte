@@ -22,42 +22,41 @@
 	let active = 1;
 
 	async function getUserData() {
-		tableRecord = await pb.collection('data').getFullList({
-			sort: '-score',
+		const resultList = await pb.collection('data').getList(1, 10, {
+    		sort: '-score',
 			expand: 'user'
 		});
-		const fullLeaderboard = tableRecord.map((element: any) => ({
+		tableRecord=resultList.items;
+		leaderboard = tableRecord.map((element: any) => ({
 			username: element.expand?.user?.username,
 			score: element.score,
 			token: element.token
 		}));
-		tableRecord.forEach((element) => {
-			if (element?.expand?.user?.isAdmin) {
-				// console.log(element);
-			}
-		});
-		leaderboard = fullLeaderboard.slice(0, 10);
+		const record = await pb.collection('data').getFirstListItem(`user = "${$currentUser.id}"`);
+		score = record['score'];
+		token = record['token'];
+		
 
-		try {
-			let flag = 0;
-			fullLeaderboard.forEach((element) => {
-				if (element.username == $currentUser.username) {
-					flag = 1;
-					score = element.score;
-					token = element.token;
-				}
-			});
-			if (flag == 0) {
-				const data = {
-					user: $currentUser.id,
-					score,
-					token
-				};
-				const newRecord = await pb.collection('data').create(data);
-			}
-		} catch (error) {
-			// console.error("Error in getUserData:", error);
-		}
+	// 	try {
+	// 		let flag = 0;
+	// 		fullLeaderboard.forEach((element) => {
+	// 			if (element.username == $currentUser.username) {
+	// 				flag = 1;
+	// 				score = element.score;
+	// 				token = element.token;
+	// 			}
+	// 		});
+	// 		if (flag == 0) {
+	// 			const data = {
+	// 				user: $currentUser.id,
+	// 				score,
+	// 				token
+	// 			};
+	// 			const newRecord = await pb.collection('data').create(data);
+	// 		}
+	// 	} catch (error) {
+	// 		// console.error("Error in getUserData:", error);
+	// 	}
 	}
 
 	onMount(async () => {
