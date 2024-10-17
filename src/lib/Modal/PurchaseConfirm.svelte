@@ -152,7 +152,7 @@
     border: none;
     border-radius: 100%;
     background-color: white;
-    background-image: url("src\\assets\\slider-thumb.png");
+    background-image: url(/assets/slider-thumb.png);
     background-position: 2px;
     height: 3.5rem;
     width: 3.5rem;
@@ -172,7 +172,7 @@
     border: none;
     border-radius: 100%;
     background-color: white;
-    background-image: url("src\\assets\\slider-thumb.png");
+    background-image: url(/assets/slider-thumb.png);
     background-position: 2px;
     height: 3.5rem;
     width: 3.5rem;
