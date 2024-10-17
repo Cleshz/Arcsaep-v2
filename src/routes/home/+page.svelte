@@ -87,7 +87,7 @@
 
 		<div class="mt-5 text-white">
 			<div class="text-base font-bold text-gray-100 2xl:text-lg">
-				<h1 class=" text-xl">&gt; Welcome to ARSAEP</h1>
+				<h1 class=" text-xl">&gt; Welcome to ARCSAEP</h1>
 				<br /><br />
 				Unleash your coding skills and rise to the top!
 				<br /><br />
