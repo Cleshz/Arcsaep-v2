@@ -275,16 +275,16 @@
     }
   
     .bronze {
-      background-image: url(assets/Tiercards/Bronzecard.png);
+      background-image: url(/assets/Tiercards/Bronzecard.png);
     }
     .silver {
-      background-image: url(assets/Tiercards/Silvercard.png);
+      background-image: url(/assets/Tiercards/Silvercard.png);
     }
     .gold {
-      background-image: url(assets/Tiercards/Goldcard.png);
+      background-image: url(/assets/Tiercards/Goldcard.png);
     }
     .platinum {
-      background-image: url(assets/Tiercards/Platinumcard.png);
+      background-image: url(/assets/Tiercards/Platinumcard.png);
     }
   </style>
   
