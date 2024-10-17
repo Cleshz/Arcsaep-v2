@@ -68,15 +68,17 @@
     <pre class="mb-8  font-extrabold text-3xl fontcard ">
     Participate in ARCSAEP Tournaments!
 
-    Create a team of 4 to compete against others 
-    and get a chance to multiply rewards!
+    Create a team of 4 to compete against 
+    other rosters! 
+    Get a chance to multiply rewards and 
+    more!
 
     Rules:
     - All members must have the ticket
     - Only one Team per person
     </pre>
 
-    <div class="border-2 border-amber-600 rounded-xl w-5/12 h-96  p-4 bg-zinc-950">
+    <div class="border-2 border-amber-600 rounded-xl w-6/12 h-96  p-4 bg-zinc-950">
         
         <input placeholder="Enter the Team Name" class="w-full h-14 p-2 border text-2xl  border-gray-400 rounded-md mb-4">
         
@@ -90,7 +92,7 @@
             </div>
             
          
-            <button class="hover:bg-black border-2 border-amber-500 bg-amber-500 text-black hover:text-zinc-50 p-2 w-60 h-12 text-xl font-bold rounded-md my-52">Create Team</button>
+            <button class="hover:bg-black border-2 border-amber-500 bg-amber-500 text-black hover:text-zinc-50 p-2 w-60 h-12 text-xl font-bold rounded-md my-52 mx-4">Create Team</button>
         </div>
     </div>
 </div>
