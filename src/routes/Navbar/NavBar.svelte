@@ -17,6 +17,7 @@
 	import FaSignOutAlt from 'svelte-icons/fa/FaSignOutAlt.svelte';
 	import FaFacebookMessenger from 'svelte-icons/fa/FaFacebookMessenger.svelte';
 	import { slide, fade } from 'svelte/transition';
+	
 
 	export let urlParams = '';
 	let placement: string = 'right';
@@ -57,8 +58,8 @@
 		{ href: '/events', icon: FaCalendarAlt, text: 'Events' },
 		{ href: '/store', icon: FaStoreAlt, text: 'Store' },
 		{ href: '/chat', icon: FaFacebookMessenger, text: 'Chat' },
-		{ href: '/help', icon: FaMedkit, text: 'Help' }
-		// { href: '/analysis', icon: TiEye, text: 'Analysis' }
+		{ href: '/help', icon: FaMedkit, text: 'Help' },
+		{ href: '/analysis', icon: TiEye, text: 'Analysis' }
 	];
 </script>
 
