@@ -81,13 +81,13 @@
 		border-radius: 0.375rem;
 	}
 	button:nth-child(1) {
-		background-image: url('assets\\Events\\Ongoing.jpg');
+		background-image: url(/assets/Events/Ongoing.jpg);
 	}
 	button:nth-child(2) {
-		background-image: url('assets\\Events\\Upcoming.png');
+		background-image: url(/assets/Events/Upcoming.png);
 	}
 	button:nth-child(3) {
-		background-image: url('assets\\Events\\Past.jpg');
+		background-image: url(/assets/Events/Past.jpg);
 	}
 	.title {
 		font-size: 5rem;
