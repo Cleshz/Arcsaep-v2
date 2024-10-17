@@ -65,13 +65,13 @@
       });
     }
   
-    // function openTier(tier: number) {
-    //   openModal(BlackMarket, {
-    //     Items: allItems,
-    //     tier,
-    //     token,
-    //   });
-    // }
+  //   function openTier(tier: number) {
+  //   openModal(BlackMarket, {
+  //     Items: allItems,
+  //     tier,
+  //     token,
+  //   });
+  // }
   
     onMount(async () => {
       getUserData();
@@ -93,11 +93,16 @@
       <div class="flex flex-col mx-2 w-9/12">
         <div class="flex justify-between mb-1">
           <span class="text-base font-medium text-blue-700 dark:text-white"
-            >Scorebar</span
-          >
-          <span class="text-sm font-medium text-blue-700 dark:text-white"
-            >{percent}%</span
-          >
+            >Scorebar</span>
+          <span class="text-sm font-medium text-blue-700 dark:text-white">{percent}%</span>
+          <button
+            on:click={() => openTier(5)}
+            class="absolute right-0 pl-4 top-28 center mr-2 px-2.5 w-40 border-2 border-gray-500
+           bg-gray-500 py-2 font-bold h-16
+          rounded-full text-blue-600 bg-opacity-30 backdrop-blur-md shadow-md"
+            >Night Market</button>
+        
+            
           <!-- <button
             on:click={() => openTier(5)}
             class="absolute right-0 pl-4 top-28 center mr-2 px-2.5 w-40 border-2 border-gray-500
