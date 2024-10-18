@@ -78,7 +78,7 @@
             </div>
             
             <button 
-                class="hover:bg-black border-2 border-amber-500 bg-amber-500 text-black hover:text-zinc-50 p-2 w-60 h-12 text-xl font-bold rounded-md my-52" 
+                class="ml-3 hover:bg-black border-2 border-amber-500 bg-amber-500 text-black hover:text-zinc-50 p-2 w-60 h-12 text-xl font-bold rounded-md my-52" 
                 on:click={createTeam}
             >
                 Create Team

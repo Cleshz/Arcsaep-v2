@@ -67,7 +67,15 @@
                 {#if status=="Ended"}
                   <span class="no_time text-3xl float-right">Ended</span>
                 {:else}
-                <span  class="enough_time text-2xl float-right animate-pulse">  {days}d {hours}h {minutes}m {seconds}s</span>
+                <span  class="enough_time text-2xl float-right animate-pulse">
+                  {#if seconds==undefined}
+                  <div class="flex flex-row gap-2 mt-3">
+                    <div class="w-4 h-4 rounded-full bg-blue-700 animate-bounce"></div>
+                    <div class="w-4 h-4 rounded-full bg-blue-700 animate-bounce [animation-delay:-.3s]"></div>
+                    <div class="w-4 h-4 rounded-full bg-blue-700 animate-bounce [animation-delay:-.5s]"></div>
+                  </div>
+                  {:else}{days}d {hours}h {minutes}m {seconds}s
+                  {/if}  </span>
                 {/if}
   
       

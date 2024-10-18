@@ -11,6 +11,7 @@
   import { openModal } from "svelte-modals";
   import SuccessModal from "$lib/Modal/SuccessModal.svelte";
   import FailModal from "$lib/Modal/FailModal.svelte";
+	import SimpleLoader from "$lib/Loaders/SimpleLoader.svelte";
 
   let avatar: string;
   let displayName: string;
@@ -218,10 +219,13 @@
   </div>
   <div class="profile w-96 ml-8">
     <h1 class="text-white font-bold ml-2 mb-5">Preview</h1>
+
     <div
       class="preview text-white w-full py-10 px-8 bg-primary rounded-2xl p-5
-    shadow-xl shadow-slate-900"
-    >
+    shadow-xl shadow-slate-900 h-72"
+    >    {#if !userName}
+    <SimpleLoader/>
+  {:else}
       <div class="flex">
         <div class="relative inline-block">
           <label for="avatar">
@@ -264,9 +268,10 @@
       <ul class="cursor-default">
         <li class="text-sm font-bold">Joined on</li>
         <li>{joinDate}</li>
-      </ul>
+      </ul> 
+      {/if}
     </div>
-
+   
     <div class="flex gap-5 opacity-100">
       <button
         class={`text-white font-bold bg-green-700 w-1/2 h-16 mt-10 rounded-lg

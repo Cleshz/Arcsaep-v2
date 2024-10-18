@@ -5,7 +5,7 @@
 	import Header from "../Navbar/Header.svelte";
 	let score: number = 0;
 	let token: number = 0;
-	let link: string = "src\\assets\\Difficulty_level\\easy.jpg";
+	let link: string = "assets\\Difficulty\\easy.jpg";
 	let info: string = "";
 	let urlEasy: any = "";
 	let urlNormal: string = "";
@@ -82,7 +82,7 @@
 	  id="easy"
 	  on:click={() => (window.open("https://www.hackerrank.com/contests/"+urlEasy, "_blank"),count++)}
 	  on:mouseenter={() => (
-		(link = "\\assets\\Difficulty_level\\easy.jpg"), (info = "Score:250")
+		(link = "\\assets\\Difficulty\\easy.jpg"), (info = "Score:250")
 	  )}
 	>
 	  <div class="itemCard">EASY</div>
@@ -91,7 +91,7 @@
 	  id="normal"
 	  on:click={() => window.open("https://www.hackerrank.com/contests/"+urlNormal, "_blank")}
 	  on:mouseenter={() => (
-		(link = "\\assets\\Difficulty_level\\normal.jpg"),
+		(link = "\\assets\\Difficulty\\normal.jpg"),
 		(info = "Score:500")
 	  )}
 	>
@@ -101,7 +101,7 @@
 	  id="hard"
 	  on:click={() => window.open("https://www.hackerrank.com/contests/"+urlHard, "_blank")}
 	  on:mouseenter={() => (
-		(link = "\\assets\\Difficulty_level\\hard.jpg"), (info = "Score:750")
+		(link = "\\assets\\Difficulty\\hard.jpg"), (info = "Score:750")
 	  )}
 	>
 	  <div class="itemCard">HARD</div>
@@ -110,7 +110,7 @@
 	  id="difficult"
 	  on:click={() => window.open("https://www.hackerrank.com/contests/"+urlDifficult, "_blank")}
 	  on:mouseenter={() => (
-		(link = "\\assets\\Difficulty_level\\difficult.jpg"),
+		(link = "\\assets\\Difficulty\\difficult.jpg"),
 		(info = "Score:1000")
 	  )}
 	>
