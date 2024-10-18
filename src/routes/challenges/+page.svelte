@@ -1,45 +1,48 @@
 <script lang="ts">
-	import { currentUser, pb } from '$lib/pocketbase';
-	import { onMount } from 'svelte';
-	import { Button } from 'flowbite-svelte';
-	import Header from '../Navbar/Header.svelte';
+	import { pb, currentUser } from "$lib/pocketbase";
+	import { onMount } from "svelte";
+	import { Popover, Button } from "flowbite-svelte";
+	import Header from "../Navbar/Header.svelte";
 	let score: number = 0;
 	let token: number = 0;
-	let link: string = '\\assets\\Difficulty\\easy.jpg';
-	let info: string = '';
-	let urlEasy: any = '';
-	let urlNormal: string = '';
-	let urlHard: string = '';
-	let urlDifficult: string = '';
+	let link: string = "src\\assets\\Difficulty_level\\easy.jpg";
+	let info: string = "";
+	let urlEasy: any = "";
+	let urlNormal: string = "";
+	let urlHard: string = "";
+	let urlDifficult: string = "";
 	let urlList: any[] = [];
-	let count = 0;
-
+	let count=0;
+  
 	async function getUserData() {
-		const record = await pb.collection('data').getFirstListItem(`user = "${$currentUser.id}"`);
-		score = record['score'];
-		token = record['token'];
-		// console.log(record);
+	  const record = await pb
+		.collection("data")
+		.getFirstListItem(`user = "${$currentUser.id}"`);
+	  score = record["score"];
+	  token = record["token"];
+	  // console.log(record);
 	}
 	function getRandomString(arr: any) {
-		const randomIndex = Math.floor(Math.random() * arr.length);
-		return arr[randomIndex];
+	  const randomIndex = Math.floor(Math.random() * arr.length);
+	  return arr[randomIndex];
 	}
-
+  
 	async function getContest() {
-		const records = await pb.collection('contestPool').getFullList({
-			sort: '-created'
-		});
-
-		records.forEach((element) => {
-			const rec = element.easy;
-			urlList.push(rec);
-		});
-		urlEasy = getRandomString(urlList);
+	  const records = await pb.collection("contestPool").getFullList({
+		sort: "-created",
+	  });
+  
+  
+	  records.forEach((element) => {
+		const rec = element.easy;
+		urlList.push(rec);
+	  });
+	  urlEasy = getRandomString(urlList);
 	}
-
+  
 	onMount(async () => {
-		getUserData();
-		getContest();
+	  getUserData();
+	  getContest();
 	});
 	// const interval=setInterval(function () {
 	//   urlEasy = getRandomString(urlList);
@@ -48,77 +51,85 @@
 	// {
 	//   clearInterval(interval);
 	// }
-</script>
-
-<Header name="Challenges" />
-<div class="grid grid-cols-3 content-start gap-4">
+  </script>
+  
+  <Header name="Challenges" />
+  <div class="grid grid-cols-3 gap-4 content-start">
 	<div
-		class="center mr-2 mt-6 w-40 self-start rounded-xl border-2 border-gray-500 bg-gray-500 bg-opacity-30 px-2.5 py-2
-      pl-4 font-bold text-secondary shadow-md backdrop-blur-md"
+	  class="self-start mt-6 pl-4 center mr-2 px-2.5 w-40 border-2 border-gray-500 bg-gray-500 py-2 font-bold
+	  rounded-xl text-secondary bg-opacity-30 backdrop-blur-md shadow-md"
 	>
-		<h5>Score: {score}</h5>
-		<h5>Token: {token}</h5>
+	  <h5>Score: {score}</h5>
+	  <h5>Token: {token}</h5>
 	</div>
 	<h1
-		class=" oswald mt-4 text-center text-4xl font-bold text-red-600 duration-200 hover:text-white"
+	  class=" text-center text-red-600 font-bold text-4xl hover:text-white duration-200 oswald mt-4"
 	>
-		Select Difficulty Level
+	  Select Difficulty Level
 	</h1>
-</div>
-<!-- <div class=" text-center text-white h-96  mx-auto"> -->
-
-<img class="mx-auto mt-5 h-96 rounded-2xl shadow-lg shadow-gray-800" src={link} alt="Easy" />
-
-<div id="info" class="mt-4 text-center text-white">{info}&nbsp;</div>
-<div class="mr-5 grid grid-cols-4 content-end gap-0 p-5">
+  </div>
+  <!-- <div class=" text-center text-white h-96  mx-auto"> -->
+  
+  <img
+	class="h-96 mx-auto mt-5 rounded-2xl shadow-lg shadow-gray-800"
+	src={link}
+	alt="Easy"
+  />
+  
+  <div id="info" class="text-center mt-4 text-white">{info}&nbsp;</div>
+  <div class="p-5 grid grid-cols-4 gap-0 content-end mr-5">
 	<Button
-		id="easy"
-		on:click={() => (window.open(urlEasy, '_blank'), count++)}
-		on:mouseenter={() => (
-			(link = '\\assets\\Difficulty\\easy.jpg'),
-			(info = 'Score:250'),
-			(urlEasy = getRandomString(urlList))
-		)}
+	  id="easy"
+	  on:click={() => (window.open("https://www.hackerrank.com/contests/"+urlEasy, "_blank"),count++)}
+	  on:mouseenter={() => (
+		(link = "\\assets\\Difficulty_level\\easy.jpg"), (info = "Score:250")
+	  )}
 	>
-		<div class="itemCard">EASY</div>
+	  <div class="itemCard">EASY</div>
 	</Button>
 	<Button
-		id="normal"
-		on:click={() => window.open(urlNormal, '_blank')}
-		on:mouseenter={() => (
-			(link = '\\assets\\Difficulty\\normal.jpg'), (info = 'Score:500')
-		)}
+	  id="normal"
+	  on:click={() => window.open("https://www.hackerrank.com/contests/"+urlNormal, "_blank")}
+	  on:mouseenter={() => (
+		(link = "\\assets\\Difficulty_level\\normal.jpg"),
+		(info = "Score:500")
+	  )}
 	>
-		<div class="itemCard">NORMAL</div>
+	  <div class="itemCard">NORMAL</div>
 	</Button>
 	<Button
-		id="hard"
-		on:click={() => window.open(urlHard, '_blank')}
-		on:mouseenter={() => ((link = '\\assets\\Difficulty\\hard.jpg'), (info = 'Score:750'))}
+	  id="hard"
+	  on:click={() => window.open("https://www.hackerrank.com/contests/"+urlHard, "_blank")}
+	  on:mouseenter={() => (
+		(link = "\\assets\\Difficulty_level\\hard.jpg"), (info = "Score:750")
+	  )}
 	>
-		<div class="itemCard">HARD</div>
+	  <div class="itemCard">HARD</div>
 	</Button>
 	<Button
-		id="difficult"
-		on:click={() => window.open(urlDifficult, '_blank')}
-		on:mouseenter={() => (
-			(link = '\\assets\\Difficulty\\difficult.jpg'), (info = 'Score:1000')
-		)}
+	  id="difficult"
+	  on:click={() => window.open("https://www.hackerrank.com/contests/"+urlDifficult, "_blank")}
+	  on:mouseenter={() => (
+		(link = "\\assets\\Difficulty_level\\difficult.jpg"),
+		(info = "Score:1000")
+	  )}
 	>
-		<div class="itemCard">DIFFICULT</div>
+	  <div class="itemCard">DIFFICULT</div>
 	</Button>
-</div>
-
-<style>
-	@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&display=swap');
+  </div>
+  
+  <style>
+	@import url("https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&display=swap");
 	.itemCard {
-		@apply mx-6 flex h-12 min-w-72 items-center justify-center rounded-xl border-2 border-gray-500 bg-gray-500 bg-opacity-30 align-bottom font-semibold text-white shadow-lg backdrop-blur-md transition-transform duration-200 hover:scale-105 hover:shadow-white;
+	  @apply min-w-72 h-12 mx-6 rounded-xl hover:scale-105 
+	  hover:shadow-white border-2 border-gray-500 bg-gray-500 bg-opacity-30 backdrop-blur-md shadow-lg text-white
+	  transition-transform duration-200 align-bottom flex items-center justify-center font-semibold;
 	}
-
+  
 	.oswald {
-		font-family: 'Oswald', sans-serif;
-		font-optical-sizing: auto;
-		font-weight: 400;
-		font-style: normal;
+	  font-family: "Oswald", sans-serif;
+	  font-optical-sizing: auto;
+	  font-weight: 400;
+	  font-style: normal;
 	}
-</style>
+  </style>
