@@ -4,63 +4,31 @@
 
     let users: any[] = [];
     let filteredUsers: any[] = [];
-    let currentUserId: string;
     let tmn: string = '';
-    let mem1: string;
     let mem2: string = '';
     let mem3: string = '';
     let mem4: string = '';
 
-    onMount(async () => {
-        await getUsers();
-        if (currentUser) {
-            mem1 = currentUser.id;
-            currentUserId = currentUser.id;
-        }
-    });
+    console.log($currentUser);
 
-    async function getUsers() {
-        try {
-            users = await pb.collection("users").getFullList({
-                sort: "-score",
-            });
-        } catch (error: any) {
-            console.log(error);
-        }
-    }
-
-    function filterUsersInput(event: Event) {
-        const input = event.target as HTMLInputElement;
-        filterUsers(input.value);
-    }
-
-    function filterUsers(query: string) {
-        filteredUsers = users.filter(user => 
-            user.name.toLowerCase().includes(query.toLowerCase())
-        );
-    }
 
     async function createTeam() {
         try {
             const data = {
                 teamname: tmn,
-                member1: mem1,
+                member1: $currentUser.username,
                 member2: mem2,
                 member3: mem3,
                 member4: mem4,
             };
-            const record = await pb.collection('tournaments').create(data);
+            const record = await pb.collection('tournament').create(data);
             console.log('Team created:', record);
         } catch (error: any) {
             console.log('Error creating team:', error);
         }
     }
 
-    function handleSelection(user: any, member: string) {
-        if (member === 'mem2') mem2 = user.name;
-        if (member === 'mem3') mem3 = user.name;
-        if (member === 'mem4') mem4 = user.name;
-    }
+   
 </script>
 
 <div class="flex h-screen items-center image-tourny bg-cover">
@@ -86,48 +54,23 @@
                 <input 
                     placeholder="Username of Member 1" 
                     class="w-96 h-12 text-l p-2 border text-center border-gray-400 rounded-md" 
-                    bind:value={mem1}
+                    bind:value={mem2}
                 />
+                
                 <input 
                     placeholder="Username of Member 2" 
                     class="w-96 h-12 text-l p-2 border text-center border-gray-400 rounded-md" 
-                    bind:value={mem2}
-                    on:input={filterUsersInput}
+                    bind:value={mem3}
+                    
                 />
-                {#if mem2 && filteredUsers.length > 0}
-                    <ul class="bg-white border border-gray-400 rounded-md max-h-48 overflow-auto">
-                        {#each filteredUsers as user (user.id)}
-                            <li>
-                                <button
-                                    class="p-2 hover:bg-gray-200 w-full text-left"
-                                    on:click={() => handleSelection(user, 'mem2')}
-                                >
-                                    {user.name}
-                                </button>
-                            </li>
-                        {/each}
-                    </ul>
-                {/if}
+                
                 <input 
                     placeholder="Username of Member 3" 
                     class="w-96 h-12 text-l p-2 border text-center border-gray-400 rounded-md" 
-                    bind:value={mem3}
-                    on:input={filterUsersInput}
+                    bind:value={mem4}
+                    
                 />
-                {#if mem3 && filteredUsers.length > 0}
-                    <ul class="bg-white border border-gray-400 rounded-md max-h-48 overflow-auto">
-                        {#each filteredUsers as user (user.id)}
-                            <li>
-                                <button
-                                    class="p-2 hover:bg-gray-200 w-full text-left"
-                                    on:click={() => handleSelection(user, 'mem3')}
-                                >
-                                    {user.name}
-                                </button>
-                            </li>
-                        {/each}
-                    </ul>
-                {/if}
+                
             </div>
             
             <button 
