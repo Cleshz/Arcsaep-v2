@@ -51,6 +51,7 @@
           <li class="text-sm font-bold">{hname}</li>
           <li>{pronouns}</li>
           <li>{batch}</li>
+          <li>hello</li>
           <br />
         </ul>
       </div>

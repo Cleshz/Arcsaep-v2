@@ -34,15 +34,24 @@
   let avatarLink: string;
   let usernameExists: boolean = true;
   let batch: string;
+  let team: string;
+  
 
   async function getUserData() {
-    const record = await pb.collection("users").getOne($currentUser.id);
+    // const record = await pb.collection("users").getOne($currentUser.id);
+    const record = await pb.collection('users').getFirstListItem(`username='${$currentUser.username}'`, {
+      expand: 'team',
+    });
     avatar = record["avatar"];
     displayName = record["name"];
     userName = record["username"];
     pronoun = record["pronouns"];
     batch = record["batch"];
     const date = record["created"];
+    team = record.expand.team.teamname
+    // console.log(record.expand.team.teamname)
+    
+
 
     const utcTime = new Date(date).toLocaleString("en-UK", {
       timeZone: "Asia/Kolkata",
@@ -58,6 +67,8 @@
 
     disabled = true;
   }
+
+
 
   const showPreview = (event: any) => {
     const files = event.target.files;
@@ -243,6 +254,7 @@
           <li class="text-sm font-bold">#{displayName}</li>
           <li>{pronoun}</li>
           <li>{batch}</li>
+          <li class="text-cyan-300 font-extrabold">{team}</li>
           <br />
         </ul>
       </div>
