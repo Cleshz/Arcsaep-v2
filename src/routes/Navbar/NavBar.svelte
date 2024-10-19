@@ -61,7 +61,8 @@
 		{ href: '/chat', icon: FaFacebookMessenger, text: 'Chat' },
 		{ href: '/help', icon: FaMedkit, text: 'Help' },
 		{ href: '/analysis', icon: TiEye, text: 'Analysis' },
-		{ href: '/team', icon: IoIosPeople, text: 'Create a Team' }
+		{ href: '/team', icon: IoIosPeople, text: 'Create a Team' },
+		{ href: '/monaco', icon: IoIosPeople, text: 'Monaco' }
 	];
 </script>
 
