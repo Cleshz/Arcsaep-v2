@@ -74,7 +74,7 @@
 	}
 
 	onMount(async () => {
-		createUserData();
+		createUserData();//checks if its a new user and adds userdata
 		getUserData();
 	});
 </script>
