@@ -145,16 +145,16 @@
 		</div>
 	</main>
 </section>
-<section>
-	<!-- <video
+<!-- <section>
+	<video
       src="src\assets\bg_vid.mp4"
       autoplay
       muted
       loop
       class="fixed left-0 top-0 bottom-0 object-cover h-full w-full -z-10"
-    ></video> -->
+    ></video>
 	<ThreeDCarousel />
-</section>
+</section> -->
 
 <section>
 	<div class="flex flex-row">
