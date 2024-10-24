@@ -11,7 +11,10 @@
 	let urlNormal: string = "";
 	let urlHard: string = "";
 	let urlDifficult: string = "";
-	let urlList: any[] = [];
+	let urlListE: any[] = [];
+	let urlListN: any[] = [];
+	let urlListH: any[] = [];
+	let urlListD: any[] = [];
 	let count=0;
   
 	async function getUserData() {
@@ -34,10 +37,19 @@
   
   
 	  records.forEach((element) => {
-		const rec = element.easy;
-		urlList.push(rec);
+		const rec1 = element.easy;
+		const rec2 = element.normal;
+		const rec3 = element.hard;
+		const rec4 = element.difficult;
+		urlListE.push(rec1);
+		urlListN.push(rec2);
+		urlListH.push(rec3);
+		urlListD.push(rec4);
 	  });
-	  urlEasy = getRandomString(urlList);
+	  urlEasy = getRandomString(urlListE);
+	  urlNormal = getRandomString(urlListN);
+	  urlHard = getRandomString(urlListH);
+	  urlDifficult = getRandomString(urlListD);
 	}
   
 	onMount(async () => {

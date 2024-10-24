@@ -10,7 +10,7 @@
     let score: number = 0;
     let token: number = 0;
     let percent: number = 0;
-    let max: number = 40000;
+    let max: number = 10000;
     let active: number = 0;
     let userId: any;
   
@@ -95,12 +95,12 @@
           <span class="text-base font-medium text-blue-700 dark:text-white"
             >Scorebar</span>
           <span class="text-sm font-medium text-blue-700 dark:text-white">{percent}%</span>
-          <button
+          <!-- <button
             on:click={() => openTier(5)}
             class="absolute right-0 pl-4 top-28 center mr-2 px-2.5 w-40 border-2 border-gray-500
            bg-gray-500 py-2 font-bold h-16
           rounded-full text-blue-600 bg-opacity-30 backdrop-blur-md shadow-md"
-            >Night Market</button>
+            >Night Market</button> -->
         
             
           <!-- <button
