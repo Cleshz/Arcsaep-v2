@@ -35,9 +35,7 @@
 		const record = await pb.collection('data').getFirstListItem(`user = "${$currentUser.id}"`);
 		score = record['score'];
 		token = record['token'];
-		
-
-	// 	try {
+			// 	try {
 	// 		let flag = 0;
 	// 		fullLeaderboard.forEach((element) => {
 	// 			if (element.username == $currentUser.username) {
@@ -59,7 +57,24 @@
 	// 	}
 	}
 
+	async function createUserData() {
+		console.log($currentUser.newUser)
+		if($currentUser.newUser==true){
+			const data1 = {
+				user: $currentUser.id,
+				score,
+				token
+			};
+			const newRecord = await pb.collection('data').create(data1);
+			const data2 = {
+				newUser: false
+			}
+			const record = await pb.collection('users').update($currentUser.id, data2);
+		}
+	}
+
 	onMount(async () => {
+		createUserData();
 		getUserData();
 	});
 </script>

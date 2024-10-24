@@ -53,6 +53,7 @@
         password,
         passwordConfirm,
         emailVisibility: false,
+        newUser:true,
       };
       const dataBackup = {
         username,
