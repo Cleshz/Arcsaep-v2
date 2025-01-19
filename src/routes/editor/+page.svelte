@@ -28,13 +28,17 @@
 	import { code as pyCode } from '$lib/languages/py_code';
 	import { code as htmlCode } from '$lib/languages/html_code';
 
+	let OutputResult: string;
+	let OutputError: string;
+	let lang:number=102;
+
 	let editorElement: HTMLDivElement;
 	let editor: monaco.editor.IStandaloneCodeEditor;
 	let model: monaco.editor.ITextModel;
 
-	function loadCode(code: string, language: string) {
+	function loadCode(code: string, language: string, id:number) {
 		model = monaco.editor.createModel(code, language);
-
+		lang=id;
 		editor.setModel(model);
 	}
 
@@ -61,40 +65,92 @@
 
 		editor = monaco.editor.create(editorElement, {
 			automaticLayout: true,
-			theme: 'vs-dark',
-			roundedSelection: true
+			theme: 'vs-dark'
 		});
 
-		loadCode(jsCode, 'javascript');
+		loadCode(jsCode, 'javascript',10);
 	});
 
 	onDestroy(() => {
 		monaco?.editor.getModels().forEach((model) => model.dispose());
 		editor?.dispose();
 	});
-</script>
 
-<!-- <div class="flex h-screen w-full flex-col"> -->
-<!-- <div class="flex gap-x-1 p-1">
-		<button class="w-fit border-2 p-1" on:click={() => loadCode(jsCode, 'javascript')}
-			>JavaScript</button
-		>
-		<button class="w-fit border-2 p-1" on:click={() => loadCode(tsCode, 'typescript')}
-			>TypeScript</button
-		>
-		<button class="w-fit border-2 p-1" on:click={() => loadCode(phpCode, 'php')}>PHP</button>
-		<button class="w-fit border-2 p-1" on:click={() => loadCode(pyCode, 'python')}>Python</button>
-		<button class="w-fit border-2 p-1" on:click={() => loadCode(htmlCode, 'html')}>HTML</button>
-	</div> -->
+	// const languageMap = {
+	// 	python: 100,
+	// 	javascript: 102
+	// };
+
+	async function runCode() {
+		const url =
+			'https://judge0-ce.p.rapidapi.com/submissions?base64_encoded=true&wait=false&fields=*';
+		const options = {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				'x-rapidapi-key': 'ab3ae07c86msh719b8ab294a24b0p137d1ejsn904bea4be8fd',
+				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
+			},
+			body: JSON.stringify({
+				language_id: lang,
+				source_code: btoa(editor.getValue())
+				// stdin: 'SnVkZ2Uw'
+			})
+		};
+		try {
+			const response = await fetch(url, options);
+			const result = await response.json();
+			const tokenId = result['token'];
+			// console.log(token)
+			let statusCode = 1;
+			let submissionResult;
+			while (statusCode == 1 || statusCode == 2) {
+				try {
+					submissionResult = await getOutput(tokenId);
+					statusCode = submissionResult.status.id;
+				} catch (error) {
+					console.log('Error in statuscode');
+				}
+			}
+			if (submissionResult) {
+				console.log(submissionResult);
+				OutputResult = atob(submissionResult.stdout);
+				OutputError = atob(submissionResult.stderr);
+			}
+		} catch (error) {
+			console.error(error);
+		}
+	}
+
+	async function getOutput(tokenId: string) {
+		const url = `https://judge0-ce.p.rapidapi.com/submissions/${tokenId}?base64_encoded=true&fields=*`;
+		const options = {
+			method: 'GET',
+			headers: {
+				'x-rapidapi-key': 'ab3ae07c86msh719b8ab294a24b0p137d1ejsn904bea4be8fd',
+				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
+			}
+		};
+
+		try {
+			const response = await fetch(url, options);
+			const result = await response.json();
+			return result;
+		} catch (error) {
+			console.error({ error });
+		}
+	}
+</script>
 
 <div class="fixed inset-0 flex justify-center text-2xl text-white">IDE</div>
 <div class="fixed inset-3 flex h-10 justify-end text-xl">
-	<select name="cars" class="mr-10 rounded-md px-5 text-lg monaco	text-white border-none">
-		<option on:click={() => loadCode(jsCode, 'javascript')}>JavaScript</option>
-		<option on:click={() => loadCode(phpCode, 'php')}>PHP</option>
-		<option on:click={() => loadCode(pyCode, 'python')}>Python</option>
+	<select class="monaco mr-10 rounded-md border-none px-5 text-lg text-white">
+		<option on:click={() => loadCode(jsCode, 'javascript',102)}>JavaScript</option>
+		<option on:click={() => loadCode(phpCode, 'php', 43)}>PHP</option>
+		<option on:click={() => loadCode(pyCode, 'python', 100)}>Python</option>
 	</select>
 	<button
+		on:click={runCode}
 		class="mr-6 size-10 text-green-500 transition-all delay-75 hover:scale-110 hover:text-green-300"
 		><FaPlay /></button
 	>
@@ -106,7 +162,15 @@
 		<div class="h-full flex-grow rounded-2xl" bind:this={editorElement} />
 	</div>
 	<div class="monaco row-span-2 h-full w-full rounded-xl p-5">Custom Input</div>
-	<div class="monaco col-span-2 row-span-2 h-full w-full rounded-xl p-5">Custom Output</div>
+	<div class="monaco col-span-2 row-span-2 h-full w-full rounded-xl p-5">
+		<h1>Output</h1>
+		{#if OutputResult}
+			<h1 class="mt-4">{OutputResult}</h1>
+		{/if}
+		<!-- {#if OutputError}
+		<h1 class="mt-4">{OutputError}</h1>
+		{/if} -->
+	</div>
 </main>
 
 <!-- </div> -->

@@ -1,20 +1,12 @@
 export const code = `
-function getFullName(first, last) {
-    return first + " " + last;
+function HelloWorld(){
+    console.log("Hello World!");
 }
 
-getFullName("Sony", "AK"); // Sony AK
-
-// Demo of Closure as Factory Function
-
-function makeAdder(x) {
-    return function (y) {
-        return x + y;
-    };
+function sum(a,b){
+    return a+b;
 }
 
-const add5 = makeAdder(5); // 5 is x
-const add10 = makeAdder(10); // 10 is x
-
-console.log(add5(2)); // 7
-console.log(add10(2)); // 12`;
+HelloWorld()
+console.log(sum(10,20));
+`;
