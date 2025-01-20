@@ -23,22 +23,26 @@
 	import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker';
 
 	import { code as jsCode } from '$lib/languages/js_code';
-	import { code as tsCode } from '$lib/languages/ts_code';
-	import { code as phpCode } from '$lib/languages/php_code';
+	// import { code as tsCode } from '$lib/languages/ts_code';
+	// import { code as phpCode } from '$lib/languages/php_code';
+	// import { code as htmlCode } from '$lib/languages/html_code';
 	import { code as pyCode } from '$lib/languages/py_code';
-	import { code as htmlCode } from '$lib/languages/html_code';
+	import { code as javaCode } from '$lib/languages/java_code';
+	import { code as cCode } from '$lib/languages/c_code';
+
+	const apiKey = "75a7f6f6c7msh5ecc28e95c720d8p137ba6jsn0e7d490f9500";
 
 	let OutputResult: string;
 	let OutputError: string;
-	let lang:number=102;
+	let lang: number = 102;
 
 	let editorElement: HTMLDivElement;
 	let editor: monaco.editor.IStandaloneCodeEditor;
 	let model: monaco.editor.ITextModel;
 
-	function loadCode(code: string, language: string, id:number) {
+	function loadCode(code: string, language: string, id: number) {
 		model = monaco.editor.createModel(code, language);
-		lang=id;
+		lang = id;
 		editor.setModel(model);
 	}
 
@@ -68,7 +72,7 @@
 			theme: 'vs-dark'
 		});
 
-		loadCode(jsCode, 'javascript',102);
+		loadCode(jsCode, 'javascript', 102);
 	});
 
 	onDestroy(() => {
@@ -88,7 +92,7 @@
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
-				'x-rapidapi-key': '75a7f6f6c7msh5ecc28e95c720d8p137ba6jsn0e7d490f9500',
+				'x-rapidapi-key': apiKey,
 				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
 			},
 			body: JSON.stringify({
@@ -127,7 +131,7 @@
 		const options = {
 			method: 'GET',
 			headers: {
-				'x-rapidapi-key': '75a7f6f6c7msh5ecc28e95c720d8p137ba6jsn0e7d490f9500',
+				'x-rapidapi-key': apiKey,
 				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
 			}
 		};
@@ -145,8 +149,10 @@
 <div class="fixed inset-0 flex justify-center text-2xl text-white">IDE</div>
 <div class="fixed inset-3 flex h-10 justify-end text-xl">
 	<select class="monaco mr-10 rounded-md border-none px-5 text-lg text-white">
-		<option on:click={() => loadCode(jsCode, 'javascript',102)}>JavaScript</option>
-		<option on:click={() => loadCode(phpCode, 'php', 43)}>PHP</option>
+		<option on:click={() => loadCode(jsCode, 'javascript', 102)}>JavaScript</option>
+		<option on:click={() => loadCode(javaCode, 'java', 91)}>Java</option>
+		<option on:click={() => loadCode(cCode, 'c', 50)}>C</option>
+		<!-- <option on:click={() => loadCode(phpCode, 'php', 43)}>PHP</option> -->
 		<option on:click={() => loadCode(pyCode, 'python', 100)}>Python</option>
 	</select>
 	<button
@@ -162,10 +168,10 @@
 		<div class="h-full flex-grow rounded-2xl" bind:this={editorElement} />
 	</div>
 	<div class="monaco row-span-2 h-full w-full rounded-xl p-5">Custom Input</div>
-	<div class="monaco col-span-2 row-span-2 h-full w-full rounded-xl p-5">
+	<div class="monaco col-span-2 row-span-2 h-full w-full rounded-xl p-5 overflow-y-scroll">
 		<h1>Output</h1>
 		{#if OutputResult}
-			<h1 class="mt-4">{OutputResult}</h1>
+			<h1 class="mt-4 whitespace-pre-wrap">{OutputResult}</h1>
 		{/if}
 		<!-- {#if OutputError}
 		<h1 class="mt-4">{OutputError}</h1>
@@ -179,4 +185,5 @@
 	.monaco {
 		background-color: #1e1e1e;
 	}
+
 </style>
