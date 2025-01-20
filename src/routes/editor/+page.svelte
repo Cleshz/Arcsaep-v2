@@ -68,7 +68,7 @@
 			theme: 'vs-dark'
 		});
 
-		loadCode(jsCode, 'javascript',10);
+		loadCode(jsCode, 'javascript',102);
 	});
 
 	onDestroy(() => {
@@ -88,7 +88,7 @@
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
-				'x-rapidapi-key': 'ab3ae07c86msh719b8ab294a24b0p137d1ejsn904bea4be8fd',
+				'x-rapidapi-key': '75a7f6f6c7msh5ecc28e95c720d8p137ba6jsn0e7d490f9500',
 				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
 			},
 			body: JSON.stringify({
@@ -127,7 +127,7 @@
 		const options = {
 			method: 'GET',
 			headers: {
-				'x-rapidapi-key': 'ab3ae07c86msh719b8ab294a24b0p137d1ejsn904bea4be8fd',
+				'x-rapidapi-key': '75a7f6f6c7msh5ecc28e95c720d8p137ba6jsn0e7d490f9500',
 				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
 			}
 		};
