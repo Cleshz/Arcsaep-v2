@@ -211,7 +211,7 @@
     <!--Input-->
     <div class="">
       <div class="">
-        <p>Batch</p>
+        <p class="font-bold py-2 text-white text-xl">Batch</p>
         <select class="inputBox"
           bind:value={Batch}
           on:change={updateLeaderboard}>
@@ -226,7 +226,7 @@
        <!--Display-->
        <div class="overflow-y-scroll p-4 w-fit bg-gray-500 bg-opacity-30 grid backdrop-blur-md shadow-md">
         {#each leaderboard as { username, score }, index}
-          <div class="text-sm font-bold">
+          <div class="text-sm font-bold text-white">
             <table class="">
               <tr>
                 <td class="border-solid border-2 w-8 p-1">{index + 1}</td>

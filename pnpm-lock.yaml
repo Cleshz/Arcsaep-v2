@@ -17,6 +17,9 @@ importers:
       '@tsparticles/svelte':
         specifier: ^3.1.1
         version: 3.1.1(svelte@4.2.19)
+      chart.js:
+        specifier: ^4.4.7
+        version: 4.4.7
       monaco-editor:
         specifier: ^0.52.2
         version: 0.52.2
