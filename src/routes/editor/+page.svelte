@@ -78,7 +78,8 @@
 
 		editor = monaco.editor.create(editorElement, {
 			automaticLayout: true,
-			theme: 'vs-dark'
+			theme: 'vs-dark',
+			fontSize:18
 		});
 
 		loadCode(jsCode, 'javascript', 102);
@@ -155,22 +156,8 @@
 	}
 </script>
 
-<div class="fixed inset-0 flex justify-center text-2xl text-white">IDE</div>
+<h1 class="text-white text-4xl absolute left-1/2 top-3 font-bold">IDE</h1>
 <div class="fixed inset-3 flex h-10 justify-end text-xl">
-	<!-- <select
-		bind:value={lang}
-		on:change={() => console.log(lang)}
-		class="monaco mr-10 rounded-md border-none px-5 text-lg text-white"
-	> -->
-		<!-- <option on:click={() => loadCode(jsCode, 'javascript', 102)}>JavaScript</option>
-		<option on:click={() => loadCode(javaCode, 'java', 91)}>Java</option>
-		<option on:click={() => loadCode(cCode, 'c', 50)}>C</option>
-		<option on:click={() => loadCode(pyCode, 'python', 100)}>Python</option> -->
-		<!-- <option value="jsCode,javascript, 102">JavaScript</option>
-		<option value="javaCode,java,91">Java</option>
-		<option value="cCode,C,50">Java</option> -->
-		<!-- <option on:click={() => loadCode(phpCode, 'php', 43)}>PHP</option> -->
-	<!-- </select> -->
 	<select class="monaco mr-10 rounded-md border-none px-5 text-lg text-white" on:change={handleChange}>
 		<option value="js">JavaScript</option>
 		<option value="java">Java</option>
@@ -193,12 +180,10 @@
 	<div class="monaco col-span-2 row-span-2 h-full w-full overflow-y-scroll rounded-xl p-5">
 		<h1>Output</h1>
 		{#if OutputResult}
-			<h1 class="mt-4 whitespace-pre-wrap">{OutputResult}</h1>
+		  <h1 class="mt-4 whitespace-pre-wrap overflow-auto h-full">{OutputResult}</h1>
 		{/if}
-		<!-- {#if OutputError}
-		<h1 class="mt-4">{OutputError}</h1>
-		{/if} -->
-	</div>
+	  </div>
+	  
 </main>
 
 <!-- </div> -->

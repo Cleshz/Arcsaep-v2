@@ -1,5 +1,7 @@
 export const code = `
-def getFullName(first, last):
-    print(first + " " + last)
-    
-getFullName("Sony", "AK") # Sony AK`;
+def sum(a,b):  
+    return a+b
+
+print("Hello World")
+print(sum(3,5))
+`;
