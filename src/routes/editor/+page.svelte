@@ -30,7 +30,7 @@
 	import { code as javaCode } from '$lib/languages/java_code';
 	import { code as cCode } from '$lib/languages/c_code';
 
-	const apiKey = "75a7f6f6c7msh5ecc28e95c720d8p137ba6jsn0e7d490f9500";
+	const apiKey = '75a7f6f6c7msh5ecc28e95c720d8p137ba6jsn0e7d490f9500';
 
 	let OutputResult: string;
 	let OutputError: string;
@@ -40,7 +40,16 @@
 	let editor: monaco.editor.IStandaloneCodeEditor;
 	let model: monaco.editor.ITextModel;
 
+	function handleChange(event:any) {
+		const { value } = event.target;
+		if (value === 'js') loadCode(jsCode, 'javascript', 102);
+		if (value === 'java') loadCode(javaCode, 'java', 91);
+		if (value === 'c') loadCode(cCode, 'c', 50);
+		if (value === 'py') loadCode(pyCode, 'python', 100);
+	}
+
 	function loadCode(code: string, language: string, id: number) {
+		console.log(language, code);
 		model = monaco.editor.createModel(code, language);
 		lang = id;
 		editor.setModel(model);
@@ -148,13 +157,26 @@
 
 <div class="fixed inset-0 flex justify-center text-2xl text-white">IDE</div>
 <div class="fixed inset-3 flex h-10 justify-end text-xl">
-	<select class="monaco mr-10 rounded-md border-none px-5 text-lg text-white">
-		<option on:click={() => loadCode(jsCode, 'javascript', 102)}>JavaScript</option>
+	<!-- <select
+		bind:value={lang}
+		on:change={() => console.log(lang)}
+		class="monaco mr-10 rounded-md border-none px-5 text-lg text-white"
+	> -->
+		<!-- <option on:click={() => loadCode(jsCode, 'javascript', 102)}>JavaScript</option>
 		<option on:click={() => loadCode(javaCode, 'java', 91)}>Java</option>
 		<option on:click={() => loadCode(cCode, 'c', 50)}>C</option>
+		<option on:click={() => loadCode(pyCode, 'python', 100)}>Python</option> -->
+		<!-- <option value="jsCode,javascript, 102">JavaScript</option>
+		<option value="javaCode,java,91">Java</option>
+		<option value="cCode,C,50">Java</option> -->
 		<!-- <option on:click={() => loadCode(phpCode, 'php', 43)}>PHP</option> -->
-		<option on:click={() => loadCode(pyCode, 'python', 100)}>Python</option>
-	</select>
+	<!-- </select> -->
+	<select class="monaco mr-10 rounded-md border-none px-5 text-lg text-white" on:change={handleChange}>
+		<option value="js">JavaScript</option>
+		<option value="java">Java</option>
+		<option value="c">C</option>
+		<option value="py">Python</option>
+	  </select>
 	<button
 		on:click={runCode}
 		class="mr-6 size-10 text-green-500 transition-all delay-75 hover:scale-110 hover:text-green-300"
@@ -168,7 +190,7 @@
 		<div class="h-full flex-grow rounded-2xl" bind:this={editorElement} />
 	</div>
 	<div class="monaco row-span-2 h-full w-full rounded-xl p-5">Custom Input</div>
-	<div class="monaco col-span-2 row-span-2 h-full w-full rounded-xl p-5 overflow-y-scroll">
+	<div class="monaco col-span-2 row-span-2 h-full w-full overflow-y-scroll rounded-xl p-5">
 		<h1>Output</h1>
 		{#if OutputResult}
 			<h1 class="mt-4 whitespace-pre-wrap">{OutputResult}</h1>
@@ -185,5 +207,4 @@
 	.monaco {
 		background-color: #1e1e1e;
 	}
-
 </style>
