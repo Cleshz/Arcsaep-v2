@@ -23,9 +23,6 @@
 	import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker';
 
 	import { code as jsCode } from '$lib/languages/js_code';
-	// import { code as tsCode } from '$lib/languages/ts_code';
-	// import { code as phpCode } from '$lib/languages/php_code';
-	// import { code as htmlCode } from '$lib/languages/html_code';
 	import { code as pyCode } from '$lib/languages/py_code';
 	import { code as javaCode } from '$lib/languages/java_code';
 	import { code as cCode } from '$lib/languages/c_code';
@@ -33,14 +30,14 @@
 	const apiKey = '75a7f6f6c7msh5ecc28e95c720d8p137ba6jsn0e7d490f9500';
 
 	let OutputResult: string;
-	let OutputError: string;
 	let lang: number = 102;
+	let currentTest: number = 0;
 
 	let editorElement: HTMLDivElement;
 	let editor: monaco.editor.IStandaloneCodeEditor;
 	let model: monaco.editor.ITextModel;
 
-	function handleChange(event:any) {
+	function handleChange(event: any) {
 		const { value } = event.target;
 		if (value === 'js') loadCode(jsCode, 'javascript', 102);
 		if (value === 'java') loadCode(javaCode, 'java', 91);
@@ -49,7 +46,6 @@
 	}
 
 	function loadCode(code: string, language: string, id: number) {
-		console.log(language, code);
 		model = monaco.editor.createModel(code, language);
 		lang = id;
 		editor.setModel(model);
@@ -79,7 +75,7 @@
 		editor = monaco.editor.create(editorElement, {
 			automaticLayout: true,
 			theme: 'vs-dark',
-			fontSize:18
+			fontSize: 18
 		});
 
 		loadCode(jsCode, 'javascript', 102);
@@ -89,11 +85,6 @@
 		monaco?.editor.getModels().forEach((model) => model.dispose());
 		editor?.dispose();
 	});
-
-	// const languageMap = {
-	// 	python: 100,
-	// 	javascript: 102
-	// };
 
 	async function runCode() {
 		const url =
@@ -115,7 +106,6 @@
 			const response = await fetch(url, options);
 			const result = await response.json();
 			const tokenId = result['token'];
-			// console.log(token)
 			let statusCode = 1;
 			let submissionResult;
 			while (statusCode == 1 || statusCode == 2) {
@@ -128,8 +118,11 @@
 			}
 			if (submissionResult) {
 				console.log(submissionResult);
-				OutputResult = atob(submissionResult.stdout);
-				OutputError = atob(submissionResult.stderr);
+				if (submissionResult.stdout != null) {
+					OutputResult = atob(submissionResult.stdout);
+				} else {
+					OutputResult = atob(submissionResult.compile_output);
+				}
 			}
 		} catch (error) {
 			console.error(error);
@@ -156,14 +149,17 @@
 	}
 </script>
 
-<h1 class="text-white text-4xl absolute left-1/2 top-3 font-bold">IDE</h1>
+<h1 class="absolute left-1/2 top-3 text-4xl font-bold text-white">IDE</h1>
 <div class="fixed inset-3 flex h-10 justify-end text-xl">
-	<select class="monaco mr-10 rounded-md border-none px-5 text-lg text-white" on:change={handleChange}>
+	<select
+		class="monaco mr-10 rounded-md border-none px-5 text-lg text-white"
+		on:change={handleChange}
+	>
 		<option value="js">JavaScript</option>
 		<option value="java">Java</option>
 		<option value="c">C</option>
 		<option value="py">Python</option>
-	  </select>
+	</select>
 	<button
 		on:click={runCode}
 		class="mr-6 size-10 text-green-500 transition-all delay-75 hover:scale-110 hover:text-green-300"
@@ -172,24 +168,42 @@
 </div>
 
 <main class="mr-3 grid h-screen grid-cols-3 grid-rows-6 gap-3 pb-3 pt-16 text-white">
-	<div class="monaco row-span-4 h-full w-full rounded-xl p-5">Question</div>
+	<div class="monaco row-span-6 h-full w-full rounded-xl p-5">Question</div>
 	<div class="monaco col-span-2 row-span-4 h-full w-full rounded-xl p-5">
 		<div class="h-full flex-grow rounded-2xl" bind:this={editorElement} />
 	</div>
-	<div class="monaco row-span-2 h-full w-full rounded-xl p-5">Custom Input</div>
+	<!-- <div class="monaco row-span-2 h-full w-full rounded-xl p-5">Custom Input</div> -->
 	<div class="monaco col-span-2 row-span-2 h-full w-full overflow-y-scroll rounded-xl p-5">
-		<h1>Output</h1>
-		{#if OutputResult}
-		  <h1 class="mt-4 whitespace-pre-wrap overflow-auto h-full">{OutputResult}</h1>
-		{/if}
-	  </div>
-	  
+		<h1>Test Cases</h1>
+		<!-- {#if !OutputResult}
+			<h1 class="mt-4 h-full text-center items-center">Run Program to Test</h1>
+		{:else}
+			
+		{/if} -->
+		<div class="grid h-full grid-cols-4">
+			<div class="col-span-1 h-full">
+				<button class="testPass">Test Case 1</button>
+				<button class="testFail">Test Case 2</button>
+				<button class="testPass">Test Case 3</button>
+				<button class="testPass">Test Case 4</button>
+				<button class="testPass">Test Case 5</button>
+				<button class="testPass">Test Case 6</button>
+			</div>
+			<div class="col-span-3 grid h-full grid-rows-3 rounded-lg">
+				<div class="border border-white"></div>
+			</div>
+		</div>
+	</div>
 </main>
-
-<!-- </div> -->
 
 <style>
 	.monaco {
 		background-color: #1e1e1e;
+	}
+	.testPass {
+		@apply my-1 h-16 w-full rounded-xl border border-green-500 bg-zinc-900 font-bold text-white hover:bg-green-500;
+	}
+	.testFail {
+		@apply my-1 h-16 w-full rounded-xl border border-red-500 bg-zinc-900 font-bold text-white hover:bg-red-500;
 	}
 </style>
