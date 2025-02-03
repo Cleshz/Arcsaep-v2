@@ -18,11 +18,11 @@
 	const apiKey = '75a7f6f6c7msh5ecc28e95c720d8p137ba6jsn0e7d490f9500';
 	export let data;
 
-	async function fetchQuestion(params: any) {
-        const record = await pb.collection('questions').getOne("f3wpdtpp7hbhgbo");
+	async function fetchQuestion(params: string) {
+        const record = await pb.collection('questions').getOne(params);
         console.log(record)
 	}
-    fetchQuestion
+    fetchQuestion(data.question)
 
 
 	let OutputResult: string;
