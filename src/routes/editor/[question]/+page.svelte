@@ -1,7 +1,7 @@
 <script lang="ts">
 	//@ts-ignore
 	import FaPlay from 'svelte-icons/fa/FaPlay.svelte';
-    import { pb } from '$lib/pocketbase';
+	import { pb } from '$lib/pocketbase';
 	import { onDestroy, onMount } from 'svelte';
 	import * as monaco from 'monaco-editor';
 	import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
@@ -14,16 +14,18 @@
 	import { code as pyCode } from '$lib/languages/py_code';
 	import { code as javaCode } from '$lib/languages/java_code';
 	import { code as cCode } from '$lib/languages/c_code';
-
-	const apiKey = '75a7f6f6c7msh5ecc28e95c720d8p137ba6jsn0e7d490f9500';
 	export let data;
 
-	async function fetchQuestion(params: string) {
-        const record = await pb.collection('questions').getOne(params);
-        console.log(record)
-	}
-    fetchQuestion(data.question)
+    let name:string="";
+    let question:string="";
 
+	async function fetchQuestion(params: string) {
+		const record = await pb.collection('questions').getOne(params);
+		console.log(record);
+        name=record.name
+
+	}
+	fetchQuestion(data.question);
 
 	let OutputResult: string;
 	let lang: number = 102;
@@ -168,7 +170,9 @@
 </div>
 
 <main class="mr-3 grid h-screen grid-cols-3 grid-rows-6 gap-3 pb-3 pt-16 text-white">
-	<div class="monaco row-span-6 h-full w-full rounded-xl p-5">Question</div>
+	<div class="monaco row-span-6 h-full w-full rounded-xl p-5">Question
+        {name}
+    </div>
 	<div class="monaco col-span-2 row-span-4 h-full w-full rounded-xl p-5">
 		<div class="h-full flex-grow rounded-2xl" bind:this={editorElement} />
 	</div>
