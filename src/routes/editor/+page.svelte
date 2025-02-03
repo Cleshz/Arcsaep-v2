@@ -1,16 +1,4 @@
-<!-- <script lang="ts">
-</script>
 
-<h1 class="fixed inset-0 z-10 flex justify-center text-2xl text-white">IDE</h1>
-<main class="mr-3 grid h-screen grid-cols-3 grid-rows-6 gap-3 pb-3 pt-10 text-white">
-	<div class="row-span-4 h-full w-full rounded-xl bg-zinc-900 p-5">Question</div>
-	<div class="col-span-2 row-span-4 h-full w-full rounded-xl bg-zinc-900 p-5">
-		<h1>Monaco Editor</h1>
-		
-	</div>
-	<div class="row-span-2 h-full w-full rounded-xl bg-zinc-900 p-5">Custom Input</div>
-	<div class="col-span-2 row-span-2 h-full w-full rounded-xl bg-zinc-900 p-5">Custom Output</div>
-</main> -->
 <script lang="ts">
 	//@ts-ignore
 	import FaPlay from 'svelte-icons/fa/FaPlay.svelte';
@@ -28,6 +16,7 @@
 	import { code as cCode } from '$lib/languages/c_code';
 
 	const apiKey = '75a7f6f6c7msh5ecc28e95c720d8p137ba6jsn0e7d490f9500';
+	
 
 	let OutputResult: string;
 	let lang: number = 102;
@@ -39,10 +28,10 @@
 
 	function handleChange(event: any) {
 		const { value } = event.target;
-		if (value === 'js') loadCode(jsCode, 'javascript', 102);
-		if (value === 'java') loadCode(javaCode, 'java', 91);
+		if (value === 'js') loadCode(jsCode, 'javascript', 63);
+		if (value === 'java') loadCode(javaCode, 'java', 62);
 		if (value === 'c') loadCode(cCode, 'c', 50);
-		if (value === 'py') loadCode(pyCode, 'python', 100);
+		if (value === 'py') loadCode(pyCode, 'python', 71);
 	}
 
 	function loadCode(code: string, language: string, id: number) {
@@ -78,7 +67,7 @@
 			fontSize: 18
 		});
 
-		loadCode(jsCode, 'javascript', 102);
+		loadCode(jsCode, 'javascript', 63);
 	});
 
 	onDestroy(() => {
@@ -88,12 +77,11 @@
 
 	async function runCode() {
 		const url =
-			'https://judge0-ce.p.rapidapi.com/submissions?base64_encoded=true&wait=false&fields=*';
+			'https://judge.arcsaep.site/submissions?base64_encoded=true&wait=false&fields=*';
 		const options = {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
-				'x-rapidapi-key': apiKey,
 				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
 			},
 			body: JSON.stringify({
@@ -120,6 +108,7 @@
 				console.log(submissionResult);
 				if (submissionResult.stdout != null) {
 					OutputResult = atob(submissionResult.stdout);
+					console.log(OutputResult);
 				} else {
 					OutputResult = atob(submissionResult.compile_output);
 				}
@@ -130,11 +119,11 @@
 	}
 
 	async function getOutput(tokenId: string) {
-		const url = `https://judge0-ce.p.rapidapi.com/submissions/${tokenId}?base64_encoded=true&fields=*`;
+		const url = `https://judge.arcsaep.site/submissions/${tokenId}?base64_encoded=true&fields=*`;
 		const options = {
 			method: 'GET',
 			headers: {
-				'x-rapidapi-key': apiKey,
+				// 'x-rapidapi-key': apiKey,
 				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
 			}
 		};
@@ -175,11 +164,9 @@
 	<!-- <div class="monaco row-span-2 h-full w-full rounded-xl p-5">Custom Input</div> -->
 	<div class="monaco col-span-2 row-span-2 h-full w-full overflow-y-scroll rounded-xl p-5">
 		<h1>Test Cases</h1>
-		<!-- {#if !OutputResult}
+		{#if !OutputResult}
 			<h1 class="mt-4 h-full text-center items-center">Run Program to Test</h1>
 		{:else}
-			
-		{/if} -->
 		<div class="grid h-full grid-cols-4">
 			<div class="col-span-1 h-full">
 				<button class="testPass">Test Case 1</button>
@@ -190,9 +177,13 @@
 				<button class="testPass">Test Case 6</button>
 			</div>
 			<div class="col-span-3 grid h-full grid-rows-3 rounded-lg">
-				<div class="border border-white"></div>
+				<div class="border border-white rounded-xl ml-3 p-3">
+					<h1 class="mt-4 whitespace-pre-wrap overflow-auto h-full">{OutputResult}</h1>
+				</div>
 			</div>
 		</div>
+		{/if}
+		
 	</div>
 </main>
 
