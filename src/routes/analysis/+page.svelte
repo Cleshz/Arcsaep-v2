@@ -204,7 +204,7 @@
               Token
             </button>
             <button on:click={scrollToSection} class="bg-blue-500 text-white px-4 py-2 rounded">
-              Go to Section
+              Add Question
             </button>
           </div>
 
