@@ -96,11 +96,13 @@
 	});
 
 	function runTest() {
+		OutputResult=""
 		testCases.forEach((element) => {
 			console.log(element);
 			element['userOut'] = '';
 			element['fail'] = '';
 			runCode(element);
+			
 		});
 		console.log(testCases);
 	}
@@ -227,11 +229,10 @@
 								<button
 									on:click={() => (currentTest = index)}
 									class={`${
-										fail ? 'testPass' : 'testFail'
-									} ${currentTest === index ? (fail ? 'bg-green-500' : 'bg-red-500') : ''}`}
+										fail ? 'testFail' : 'testPass'
+									} ${currentTest === index ? (fail ? 'bg-red-500' : 'bg-green-500') : ''}`}
 								>
 									Test Case: {testCases[index].case}
-									
 								</button>
 							{/each}
 						{/key}
