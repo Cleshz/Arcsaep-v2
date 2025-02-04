@@ -94,13 +94,19 @@
 		monaco?.editor.getModels().forEach((model) => model.dispose());
 		editor?.dispose();
 	});
-	
-	async function runTest() {
-		
+
+	function runTest() {
+		testCases.forEach((element) => {
+			console.log(element);
+			element['userOut'] = '';
+			element['fail'] = '';
+			runCode(element);
+		});
+		console.log(testCases);
 	}
 
-	async function runCode(output:string) {
-		// testCases=[]
+	async function runCode(element: any) {
+		// testCases = [] // Ensure the test cases are not cleared
 		const url = 'https://judge.arcsaep.site/submissions?base64_encoded=true&wait=false&fields=*';
 		const options = {
 			method: 'POST',
@@ -111,16 +117,18 @@
 			body: JSON.stringify({
 				language_id: lang,
 				source_code: btoa(editor.getValue()),
-				// stdin: 'SnVkZ2Uw'
-				expected_output: 'aGVsbG8sIEp1ZGdlMA=='
+				stdin: btoa(element.in),
+				expected_output: btoa(element.out)
 			})
 		};
+
 		try {
 			const response = await fetch(url, options);
 			const result = await response.json();
 			const tokenId = result['token'];
 			let statusCode = 1;
 			let submissionResult;
+
 			while (statusCode == 1 || statusCode == 2) {
 				try {
 					submissionResult = await getOutput(tokenId);
@@ -129,18 +137,24 @@
 					console.log('Error in statuscode');
 				}
 			}
+
 			if (submissionResult) {
 				console.log(submissionResult);
 				if (submissionResult.stdout != null) {
 					OutputResult = atob(submissionResult.stdout);
 					console.log(OutputResult);
+					element.userOut = OutputResult;
+
+					// Check if the output matches the expected output
 					if (submissionResult.status.id == 3) {
-						// testCases.push({ label: 'Test Case 1', fail: false });
+						// Test case passed
+						element['fail'] = false;
 					} else if (submissionResult.status.id == 4) {
-						// testCases.push({ label: 'Test Case 1', fail: true });
+						// Test case failed
+						element['fail'] = true;
 					}
-					console.log(testCases);
 				} else {
+					// Handle compilation errors
 					OutputResult = atob(submissionResult.compile_output);
 				}
 			}
@@ -217,11 +231,16 @@
 									} ${currentTest === index ? (fail ? 'bg-green-500' : 'bg-red-500') : ''}`}
 								>
 									Test Case: {testCases[index].case}
+									
 								</button>
 							{/each}
 						{/key}
 					</div>
-					<Output input={testCases[currentTest].in} answer={testCases[currentTest].out} output={OutputResult} />
+					<Output
+						input={testCases[currentTest].in}
+						answer={testCases[currentTest].out}
+						output={testCases[currentTest].userOut}
+					/>
 				</div>
 			{/if}
 		</div>
