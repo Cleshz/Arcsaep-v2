@@ -94,8 +94,12 @@
 		monaco?.editor.getModels().forEach((model) => model.dispose());
 		editor?.dispose();
 	});
+	
+	async function runTest() {
+		
+	}
 
-	async function runCode() {
+	async function runCode(output:string) {
 		// testCases=[]
 		const url = 'https://judge.arcsaep.site/submissions?base64_encoded=true&wait=false&fields=*';
 		const options = {
@@ -176,7 +180,7 @@
 		<option value="c">C</option>
 	</select>
 	<button
-		on:click={runCode}
+		on:click={runTest}
 		class="mr-6 size-10 text-green-500 transition-all delay-75 hover:scale-110 hover:text-green-300"
 		><FaPlay /></button
 	>
@@ -217,7 +221,7 @@
 							{/each}
 						{/key}
 					</div>
-					<Output input="" answer="" output={OutputResult} />
+					<Output input={testCases[currentTest].in} answer={testCases[currentTest].out} output={OutputResult} />
 				</div>
 			{/if}
 		</div>
