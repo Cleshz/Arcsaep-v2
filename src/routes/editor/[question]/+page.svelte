@@ -15,15 +15,27 @@
 	import { code as javaCode } from '$lib/languages/java_code';
 	import { code as cCode } from '$lib/languages/c_code';
 	import Output from '../Output.svelte';
+	import QuestionLoader from '$lib/Loaders/QuestionLoader.svelte';
 
 	export let data;
 	let OutputResult: string;
 	let lang: number = 100;
 	let currentTest: number = 0;
+	let question: string;
+	let questionName: string;
 
 	let editorElement: HTMLDivElement;
 	let editor: monaco.editor.IStandaloneCodeEditor;
 	let model: monaco.editor.ITextModel;
+
+	let testCases: any[] = [
+		// { label: 'Test Case 1', fail: true },
+		// { label: 'Test Case 2', fail: false },
+		// { label: 'Test Case 3', fail: false },
+		// { label: 'Test Case 4', fail: false },
+		// { label: 'Test Case 5', fail: false },
+		// { label: 'Test Case 6', fail: false }
+	];
 
 	function handleChange(event: any) {
 		const { value } = event.target;
@@ -42,6 +54,9 @@
 	async function getQuestion() {
 		const record = await pb.collection('questions').getOne(data.question);
 		console.log(record);
+		questionName = record.name;
+		question = record.problem;
+		testCases = record.testCase.allCases;
 	}
 
 	onMount(async () => {
@@ -81,6 +96,7 @@
 	});
 
 	async function runCode() {
+		// testCases=[]
 		const url = 'https://judge.arcsaep.site/submissions?base64_encoded=true&wait=false&fields=*';
 		const options = {
 			method: 'POST',
@@ -90,8 +106,9 @@
 			},
 			body: JSON.stringify({
 				language_id: lang,
-				source_code: btoa(editor.getValue())
+				source_code: btoa(editor.getValue()),
 				// stdin: 'SnVkZ2Uw'
+				expected_output: 'aGVsbG8sIEp1ZGdlMA=='
 			})
 		};
 		try {
@@ -113,6 +130,12 @@
 				if (submissionResult.stdout != null) {
 					OutputResult = atob(submissionResult.stdout);
 					console.log(OutputResult);
+					if (submissionResult.status.id == 3) {
+						// testCases.push({ label: 'Test Case 1', fail: false });
+					} else if (submissionResult.status.id == 4) {
+						// testCases.push({ label: 'Test Case 1', fail: true });
+					}
+					console.log(testCases);
 				} else {
 					OutputResult = atob(submissionResult.compile_output);
 				}
@@ -139,14 +162,6 @@
 			console.error({ error });
 		}
 	}
-	const testCases = [
-		{ label: 'Test Case 1', fail: true }
-		// { label: 'Test Case 2', fail: false },
-		// { label: 'Test Case 3', fail: false },
-		// { label: 'Test Case 4', fail: false },
-		// { label: 'Test Case 5', fail: false },
-		// { label: 'Test Case 6', fail: false }
-	];
 </script>
 
 <h1 class="absolute left-1/2 top-3 text-4xl font-bold text-white">IDE</h1>
@@ -168,7 +183,16 @@
 </div>
 
 <main class="mr-3 grid h-screen grid-cols-[1fr_3fr] gap-3 pb-3 pt-16 text-white">
-	<div class="monaco top-16 h-full w-full rounded-xl p-5">Question</div>
+	<div class="monaco top-16 h-full w-full rounded-xl p-5">
+		{#if !questionName}
+			<div class="flex h-full w-full items-center justify-center">
+				<QuestionLoader />
+			</div>
+		{:else}
+			<h1 class="font-bold text-red-500">Question: {questionName}</h1>
+			<h1 class="mt-4 h-full overflow-auto whitespace-pre-wrap text-sm">{question}</h1>
+		{/if}
+	</div>
 	<div class=" top-16 h-full w-full overflow-auto rounded-xl">
 		<div class="monaco h-4/5 w-full rounded-xl p-5">
 			<div class="h-full flex-grow rounded-2xl" bind:this={editorElement}></div>
@@ -180,18 +204,20 @@
 			{:else}
 				<div class="grid h-full min-h-96 grid-cols-4">
 					<div class="col-span-1 h-full">
-						{#each testCases as { label, fail }, index}
-							<button
-								on:click={() => (currentTest = index)}
-								class={`${
-									fail ? 'testFail' : 'testPass'
-								} ${currentTest === index ? (fail ? 'bg-red-500' : 'bg-green-500') : ''}`}
-							>
-								{label}
-							</button>
-						{/each}
+						{#key testCases}
+							{#each testCases as { label, fail }, index}
+								<button
+									on:click={() => (currentTest = index)}
+									class={`${
+										fail ? 'testPass' : 'testFail'
+									} ${currentTest === index ? (fail ? 'bg-green-500' : 'bg-red-500') : ''}`}
+								>
+									Test Case: {testCases[index].case}
+								</button>
+							{/each}
+						{/key}
 					</div>
-					<Output input="" answer="" output="" />
+					<Output input="" answer="" output={OutputResult} />
 				</div>
 			{/if}
 		</div>

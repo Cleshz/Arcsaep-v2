@@ -6,15 +6,15 @@
 
 <div class="col-span-3 mx-3 mt-1 grid h-full gap-3 pb-2">
     <div class="h-full rounded-lg border p-4">
-        <h1>Input (stdin)</h1>
+        <h1 class="font-bold">Input (stdin)</h1>
         <h1>{input}</h1>
     </div>
     <div class="h-full rounded-lg border p-4">
-        <h1>Expected Output</h1>
+        <h1 class="font-bold text-green-400">Expected Output</h1>
         <h1>{answer}</h1>
     </div>
     <div class="h-full rounded-lg border p-4">
-        <h1>Your Output</h1>
+        <h1 class="font-bold">Your Output</h1>
         <h1>{output}</h1>
     </div>
 </div>
