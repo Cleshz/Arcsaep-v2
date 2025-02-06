@@ -170,77 +170,100 @@
         leaderboard = fullLeaderboard.filter(user => user.batch === Batch);
       }
     }
+    //master pranav's code ask permission to change.
+    let sectionRef: HTMLElement | null = null;
+    function scrollToSection() {
+      sectionRef?.scrollIntoView({ behavior: 'smooth' });
+    }
   </script>
   
-  <Header name="CIR ANALYTICS"/>
-  <div class="grid grid-flow-col mt-12 ml-16">
-    <div class="flex flex-col ">
-      <div class="">
-        <button
-          on:click={() => ((activeChart = 0), (toolName = "Students"))}
-          class="bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-400"
-        >
-          Batch
-        </button>
-        <button
-          on:click={() => ((activeChart = 1), (toolName = "Score"))}
-          class="bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-400"
-        >
-          Score
-        </button>
-        <button
-          on:click={() => ((activeChart = 2), (toolName = "Tokens"))}
-          class="bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-400"
-        >
-          Token
-        </button>
+  
+  
+    <section class="">
+      <div class="h-1"></div> <!-- This div acts like padding don't remove it (placed by Master Pranav) -->
+      <Header name="CIR ANALYTICS"/>
+      <div class="grid grid-flow-col mt-12 ml-16">
+        <div class="flex flex-col ">
+          <div class="">
+            <button
+              on:click={() => ((activeChart = 0), (toolName = "Students"))}
+              class="bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-400"
+            >
+              Batch
+            </button>
+            <button
+              on:click={() => ((activeChart = 1), (toolName = "Score"))}
+              class="bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-400"
+            >
+              Score
+            </button>
+            <button
+              on:click={() => ((activeChart = 2), (toolName = "Tokens"))}
+              class="bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-400"
+            >
+              Token
+            </button>
+            <button on:click={scrollToSection} class="bg-blue-500 text-white px-4 py-2 rounded">
+              Go to Section
+            </button>
+          </div>
+
+          
+          
+          <div class="w-96 h-96 mt-8">
+            {#if activeChart == 0}
+              <Pie data={batchData} {options} />
+            {:else if activeChart == 1}
+              <Pie data={scoreData} {options} />
+            {:else if activeChart == 2}
+              <Pie data={tokenData} {options} />
+            {/if}
+          </div>
+        </div>
+      
+        <!--leaderboards-->
+        <!--Input-->
+        <div class="">
+          <div class="">
+            <p class="font-bold py-2 text-white text-xl">Batch</p>
+            <select class="inputBox"
+              bind:value={Batch}
+              on:change={updateLeaderboard}>
+              {#each bOptions as value}
+                <option value={value}>{value}</option>
+              {/each}
+            </select>
+      
+      
+          </div>
+          <h1 class="font-bold py-2 text-secondary text-xl">Leader Board</h1>
+           <!--Display-->
+           <div class="overflow-y-scroll p-4 w-fit bg-gray-500 bg-opacity-30 grid backdrop-blur-md shadow-md">
+            {#each leaderboard as { username, score }, index}
+              <div class="text-sm font-bold text-white">
+                <table class="">
+                  <tr>
+                    <td class="border-solid border-2 w-8 p-1">{index + 1}</td>
+                    <td class="border-solid border-2 w-40 p-1">{username}</td>
+                    <td class="border-solid border-2 w-16 p-1">{score}</td>
+                  </tr>
+                </table>
+              </div> 
+            {/each}
+          </div>
+        </div>   
       </div>
-  
-      <div class="w-96 h-96 mt-8">
-        {#if activeChart == 0}
-          <Pie data={batchData} {options} />
-        {:else if activeChart == 1}
-          <Pie data={scoreData} {options} />
-        {:else if activeChart == 2}
-          <Pie data={tokenData} {options} />
-        {/if}
+    </section>
+
+
+    <section bind:this={sectionRef}>
+      <div class="bg-yellow-300 h-screen flex items-center justify-center">
+        <h1 class="">Section for adding question<br>Don't bully me for yellow color. Am not in a mood to do this page.</h1>
+        
       </div>
-    </div>
-  
-    <!--leaderboards-->
-    <!--Input-->
-    <div class="">
-      <div class="">
-        <p>Batch</p>
-        <select class="inputBox"
-          bind:value={Batch}
-          on:change={updateLeaderboard}>
-          {#each bOptions as value}
-            <option value={value}>{value}</option>
-          {/each}
-        </select>
-  
-  
-      </div>
-      <h1 class="font-bold py-2 text-secondary text-xl">Leader Board</h1>
-       <!--Display-->
-       <div class="overflow-y-scroll p-4 w-fit bg-gray-500 bg-opacity-30 grid backdrop-blur-md shadow-md">
-        {#each leaderboard as { username, score }, index}
-          <div class="text-sm font-bold">
-            <table class="">
-              <tr>
-                <td class="border-solid border-2 w-8 p-1">{index + 1}</td>
-                <td class="border-solid border-2 w-40 p-1">{username}</td>
-                <td class="border-solid border-2 w-16 p-1">{score}</td>
-              </tr>
-            </table>
-          </div> 
-        {/each}
-      </div>
-    </div>
-  
-  
-  </div>
+    </section>
+
+
   
   <style>
     .inputBox {

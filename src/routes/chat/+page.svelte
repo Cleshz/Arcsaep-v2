@@ -244,12 +244,12 @@
 
 <div class="mr-4  border-t border-gray-800">
 	<form class="flex flex-row my-2" on:submit|preventDefault>
-		<div class="pointer-events-auto absolute cursor-pointer p-3 pl-3">
+		<div class="pointer-events-auto absolute cursor-pointer p-3 pl-3 text-orange-400">
 			<Emoji on:change={onEmojiChange} />
 		</div>
 		<input
 			id="text-input"
-			class="ml-0 h-16 w-full rounded-full px-16 text-lg outline-none"
+			class="ml-0 h-16 w-full rounded-full px-16 text-lg outline-none bg-gray-900	 text-white"
 			type="text"
 			bind:value={newMessage}
 			placeholder="  Send message..."
@@ -258,7 +258,7 @@
 		/>
 
 		<button class="-ml-20 h-16 rounded-full p-3 pl-3" on:click={sendMessage} type="submit"
-			><span class="h-12"><IoMdSend /></span></button
+			><span class="h-12 text-white"><IoMdSend /></span></button
 		>
 	</form>
 </div>

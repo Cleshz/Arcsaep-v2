@@ -22,12 +22,12 @@
 	let active = 1;
 
 	async function getUserData() {
-		const resultList = await pb.collection('data').getList(1, 10, {
-    		sort: '-score',
+		const resultList = await pb.collection('data').getFullList({
+			sort: '-score',
 			expand: 'user'
 		});
-		tableRecord=resultList.items;
-		leaderboard = tableRecord.map((element: any) => ({
+		tableRecord = resultList;
+		leaderboard = tableRecord.slice(0, 10).map((element: any) => ({
 			username: element.expand?.user?.username,
 			score: element.score,
 			token: element.token
@@ -35,31 +35,11 @@
 		const record = await pb.collection('data').getFirstListItem(`user = "${$currentUser.id}"`);
 		score = record['score'];
 		token = record['token'];
-			// 	try {
-	// 		let flag = 0;
-	// 		fullLeaderboard.forEach((element) => {
-	// 			if (element.username == $currentUser.username) {
-	// 				flag = 1;
-	// 				score = element.score;
-	// 				token = element.token;
-	// 			}
-	// 		});
-	// 		if (flag == 0) {
-	// 			const data = {
-	// 				user: $currentUser.id,
-	// 				score,
-	// 				token
-	// 			};
-	// 			const newRecord = await pb.collection('data').create(data);
-	// 		}
-	// 	} catch (error) {
-	// 		// console.error("Error in getUserData:", error);
-	// 	}
 	}
 
 	async function createUserData() {
-		console.log($currentUser.newUser)
-		if($currentUser.newUser==true){
+		console.log($currentUser.newUser);
+		if ($currentUser.newUser == true) {
 			const data1 = {
 				user: $currentUser.id,
 				score,
@@ -68,13 +48,13 @@
 			const newRecord = await pb.collection('data').create(data1);
 			const data2 = {
 				newUser: false
-			}
+			};
 			const record = await pb.collection('users').update($currentUser.id, data2);
 		}
 	}
 
 	onMount(async () => {
-		createUserData();//checks if its a new user and adds userdata
+		createUserData(); //checks if its a new user and adds userdata
 		getUserData();
 	});
 </script>
@@ -139,7 +119,7 @@
 						</div>
 					{/each}
 				{:else}
-            <SimpleLoader/>
+					<SimpleLoader />
 				{/if}
 			</div>
 		</div>
@@ -158,48 +138,48 @@
 
 <section>
 	<div class="flex flex-row">
-		<div class="flex flex-col gap-8 float-start mr-4">
-        <h1 class="font-bold underline mt-4 text-2xl text-white">About</h1>
-        <button
-          on:click={() => (active = 1)}
-          class={`aboutButton
-          ${active === 1 ? "bg-gray-400 text-white " : "bg-gray-500"}`}
-        >
-          Challenges
-        </button>
-  
-        <button
-          on:click={() => (active = 2)}
-          class={`aboutButton
-          ${active === 2 ? "bg-gray-400 text-white" : "bg-gray-500"}`}
-        >
-          Tournaments
-        </button>
-  
-        <button
-          on:click={() => (active = 3)}
-          class={`aboutButton
-          ${active === 3 ? "bg-gray-400 text-white" : "bg-gray-500"}`}
-        >
-          Leaderboards
-        </button>
-  
-        <button
-          on:click={() => (active = 4)}
-          class={`aboutButton
-          ${active === 4 ? "bg-gray-400 text-white" : "bg-gray-500"}`}
-        >
-          Store
-        </button>
-  
-        <button
-          on:click={() => (active = 5)}
-          class={`aboutButton
-          ${active === 5 ? "bg-gray-400 text-white" : "bg-gray-500"}`}
-        >
-          Help
-        </button>
-      </div>
+		<div class="float-start mr-4 flex flex-col gap-8">
+			<h1 class="mt-4 text-2xl font-bold text-white underline">About</h1>
+			<button
+				on:click={() => (active = 1)}
+				class={`aboutButton
+          ${active === 1 ? 'bg-gray-400 text-white ' : 'bg-gray-500'}`}
+			>
+				Challenges
+			</button>
+
+			<button
+				on:click={() => (active = 2)}
+				class={`aboutButton
+          ${active === 2 ? 'bg-gray-400 text-white' : 'bg-gray-500'}`}
+			>
+				Tournaments
+			</button>
+
+			<button
+				on:click={() => (active = 3)}
+				class={`aboutButton
+          ${active === 3 ? 'bg-gray-400 text-white' : 'bg-gray-500'}`}
+			>
+				Leaderboards
+			</button>
+
+			<button
+				on:click={() => (active = 4)}
+				class={`aboutButton
+          ${active === 4 ? 'bg-gray-400 text-white' : 'bg-gray-500'}`}
+			>
+				Store
+			</button>
+
+			<button
+				on:click={() => (active = 5)}
+				class={`aboutButton
+          ${active === 5 ? 'bg-gray-400 text-white' : 'bg-gray-500'}`}
+			>
+				Help
+			</button>
+		</div>
 		<div class="duration-300">
 			{#if active == 1}
 				<ChallengesText />
@@ -247,5 +227,4 @@
 	.aboutButton {
 		@apply mx-0 flex h-20 w-60 items-center justify-center rounded-xl border-2 border-gray-500 bg-opacity-30 font-semibold text-white shadow-lg backdrop-blur-md transition-transform duration-200;
 	}
-
 </style>

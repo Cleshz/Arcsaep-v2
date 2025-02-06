@@ -1,0 +1,261 @@
+<script lang="ts">
+	//@ts-ignore
+	import FaPlay from 'svelte-icons/fa/FaPlay.svelte';
+	import { onDestroy, onMount } from 'svelte';
+	import * as monaco from 'monaco-editor';
+	import { pb } from '$lib/pocketbase';
+	import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
+	import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
+	import cssWorker from 'monaco-editor/esm/vs/language/css/css.worker?worker';
+	import htmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker';
+	import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker';
+
+	import { code as jsCode } from '$lib/languages/js_code';
+	import { code as pyCode } from '$lib/languages/py_code';
+	import { code as javaCode } from '$lib/languages/java_code';
+	import { code as cCode } from '$lib/languages/c_code';
+	import Output from '../Output.svelte';
+	import QuestionLoader from '$lib/Loaders/QuestionLoader.svelte';
+
+	export let data;
+	let OutputResult: string;
+	let lang: number = 100;
+	let currentTest: number = 0;
+	let question: string;
+	let questionName: string;
+
+	let editorElement: HTMLDivElement;
+	let editor: monaco.editor.IStandaloneCodeEditor;
+	let model: monaco.editor.ITextModel;
+
+	let testCases: any[] = [
+		// { label: 'Test Case 1', fail: true },
+		// { label: 'Test Case 2', fail: false },
+		// { label: 'Test Case 3', fail: false },
+		// { label: 'Test Case 4', fail: false },
+		// { label: 'Test Case 5', fail: false },
+		// { label: 'Test Case 6', fail: false }
+	];
+
+	function handleChange(event: any) {
+		const { value } = event.target;
+		if (value === 'js') loadCode(jsCode, 'javascript', 63);
+		if (value === 'java') loadCode(javaCode, 'java', 62);
+		if (value === 'c') loadCode(cCode, 'c', 50);
+		if (value === 'py') loadCode(pyCode, 'python', 71);
+	}
+
+	function loadCode(code: string, language: string, id: number) {
+		model = monaco.editor.createModel(code, language);
+		lang = id;
+		editor.setModel(model);
+	}
+
+	async function getQuestion() {
+		const record = await pb.collection('questions').getOne(data.question);
+		console.log(record);
+		questionName = record.name;
+		question = record.problem;
+		testCases = record.testCase.allCases;
+	}
+
+	onMount(async () => {
+		self.MonacoEnvironment = {
+			getWorker: function (_: any, label: string) {
+				if (label === 'json') {
+					return new jsonWorker();
+				}
+				if (label === 'css' || label === 'scss' || label === 'less') {
+					return new cssWorker();
+				}
+				if (label === 'html' || label === 'handlebars' || label === 'razor') {
+					return new htmlWorker();
+				}
+				if (label === 'typescript' || label === 'javascript') {
+					return new tsWorker();
+				}
+				return new editorWorker();
+			}
+		};
+
+		monaco.languages.typescript.typescriptDefaults.setEagerModelSync(true);
+
+		editor = monaco.editor.create(editorElement, {
+			automaticLayout: true,
+			theme: 'vs-dark',
+			fontSize: 18
+		});
+
+		loadCode(pyCode, 'python', 71);
+		getQuestion();
+	});
+
+	onDestroy(() => {
+		monaco?.editor.getModels().forEach((model) => model.dispose());
+		editor?.dispose();
+	});
+
+	function runTest() {
+		OutputResult=""
+		testCases.forEach((element) => {
+			console.log(element);
+			element['userOut'] = '';
+			element['fail'] = '';
+			runCode(element);
+			
+		});
+		console.log(testCases);
+	}
+
+	async function runCode(element: any) {
+		// testCases = [] // Ensure the test cases are not cleared
+		const url = 'https://judge.arcsaep.site/submissions?base64_encoded=true&wait=false&fields=*';
+		const options = {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
+			},
+			body: JSON.stringify({
+				language_id: lang,
+				source_code: btoa(editor.getValue()),
+				stdin: btoa(element.in),
+				expected_output: btoa(element.out)
+			})
+		};
+
+		try {
+			const response = await fetch(url, options);
+			const result = await response.json();
+			const tokenId = result['token'];
+			let statusCode = 1;
+			let submissionResult;
+
+			while (statusCode == 1 || statusCode == 2) {
+				try {
+					submissionResult = await getOutput(tokenId);
+					statusCode = submissionResult.status.id;
+				} catch (error) {
+					console.log('Error in statuscode');
+				}
+			}
+
+			if (submissionResult) {
+				console.log(submissionResult);
+				if (submissionResult.stdout != null) {
+					OutputResult = atob(submissionResult.stdout);
+					console.log(OutputResult);
+					element.userOut = OutputResult;
+
+					// Check if the output matches the expected output
+					if (submissionResult.status.id == 3) {
+						// Test case passed
+						element['fail'] = false;
+					} else if (submissionResult.status.id == 4) {
+						// Test case failed
+						element['fail'] = true;
+					}
+				} else {
+					// Handle compilation errors
+					OutputResult = atob(submissionResult.compile_output);
+				}
+			}
+		} catch (error) {
+			console.error(error);
+		}
+	}
+
+	async function getOutput(tokenId: string) {
+		const url = `https://judge.arcsaep.site/submissions/${tokenId}?base64_encoded=true&fields=*`;
+		const options = {
+			method: 'GET',
+			headers: {
+				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
+			}
+		};
+
+		try {
+			const response = await fetch(url, options);
+			const result = await response.json();
+			return result;
+		} catch (error) {
+			console.error({ error });
+		}
+	}
+</script>
+
+<h1 class="absolute left-1/2 top-3 text-4xl font-bold text-white">IDE</h1>
+<div class="fixed inset-3 flex h-10 justify-end text-xl">
+	<select
+		class="monaco mr-10 rounded-md border-none px-5 text-lg text-white"
+		on:change={handleChange}
+	>
+		<option value="py">Python</option>
+		<option value="js">JavaScript</option>
+		<option value="java">Java</option>
+		<option value="c">C</option>
+	</select>
+	<button
+		on:click={runTest}
+		class="mr-6 size-10 text-green-500 transition-all delay-75 hover:scale-110 hover:text-green-300"
+		><FaPlay /></button
+	>
+</div>
+
+<main class="mr-3 grid h-screen grid-cols-[1fr_3fr] gap-3 pb-3 pt-16 text-white">
+	<div class="monaco top-16 h-full w-full rounded-xl p-5">
+		{#if !questionName}
+			<div class="flex h-full w-full items-center justify-center">
+				<QuestionLoader />
+			</div>
+		{:else}
+			<h1 class="font-bold text-red-500">Question: {questionName}</h1>
+			<h1 class="mt-4 h-full overflow-auto whitespace-pre-wrap text-sm">{question}</h1>
+		{/if}
+	</div>
+	<div class=" top-16 h-full w-full overflow-auto rounded-xl">
+		<div class="monaco h-4/5 w-full rounded-xl p-5">
+			<div class="h-full flex-grow rounded-2xl" bind:this={editorElement}></div>
+		</div>
+		<div class="monaco col-span-2 mt-3 h-max w-full overflow-y-scroll rounded-xl p-5">
+			<h1>Test Cases</h1>
+			{#if !OutputResult}
+				<h1 class="mt-4 h-20 items-center text-center">Run Program to Test</h1>
+			{:else}
+				<div class="grid h-full min-h-96 grid-cols-4">
+					<div class="col-span-1 h-full">
+						{#key testCases}
+							{#each testCases as { label, fail }, index}
+								<button
+									on:click={() => (currentTest = index)}
+									class={`${
+										fail ? 'testFail' : 'testPass'
+									} ${currentTest === index ? (fail ? 'bg-red-500' : 'bg-green-500') : ''}`}
+								>
+									Test Case: {testCases[index].case}
+								</button>
+							{/each}
+						{/key}
+					</div>
+					<Output
+						input={testCases[currentTest].in}
+						answer={testCases[currentTest].out}
+						output={testCases[currentTest].userOut}
+					/>
+				</div>
+			{/if}
+		</div>
+	</div>
+</main>
+
+<style>
+	.monaco {
+		background-color: #1e1e1e;
+	}
+	.testPass {
+		@apply my-1 h-16 w-full rounded-xl border border-green-500 font-bold text-white hover:bg-green-500;
+	}
+	.testFail {
+		@apply my-1 h-16 w-full rounded-xl border border-red-500 font-bold text-white hover:bg-red-500;
+	}
+</style>
