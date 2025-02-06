@@ -1,9 +1,9 @@
 <script lang="ts">
 	//@ts-ignore
 	import FaPlay from 'svelte-icons/fa/FaPlay.svelte';
-	import { pb } from '$lib/pocketbase';
 	import { onDestroy, onMount } from 'svelte';
 	import * as monaco from 'monaco-editor';
+	import { pb } from '$lib/pocketbase';
 	import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
 	import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
 	import cssWorker from 'monaco-editor/esm/vs/language/css/css.worker?worker';
@@ -14,26 +14,28 @@
 	import { code as pyCode } from '$lib/languages/py_code';
 	import { code as javaCode } from '$lib/languages/java_code';
 	import { code as cCode } from '$lib/languages/c_code';
+	import Output from '../Output.svelte';
+	import QuestionLoader from '$lib/Loaders/QuestionLoader.svelte';
+
 	export let data;
-
-    let name:string="";
-    let question:string="";
-
-	async function fetchQuestion(params: string) {
-		const record = await pb.collection('questions').getOne(params);
-		console.log(record);
-        name=record.name
-
-	}
-	fetchQuestion(data.question);
-
 	let OutputResult: string;
-	let lang: number = 102;
+	let lang: number = 100;
 	let currentTest: number = 0;
+	let question: string;
+	let questionName: string;
 
 	let editorElement: HTMLDivElement;
 	let editor: monaco.editor.IStandaloneCodeEditor;
 	let model: monaco.editor.ITextModel;
+
+	let testCases: any[] = [
+		// { label: 'Test Case 1', fail: true },
+		// { label: 'Test Case 2', fail: false },
+		// { label: 'Test Case 3', fail: false },
+		// { label: 'Test Case 4', fail: false },
+		// { label: 'Test Case 5', fail: false },
+		// { label: 'Test Case 6', fail: false }
+	];
 
 	function handleChange(event: any) {
 		const { value } = event.target;
@@ -47,6 +49,14 @@
 		model = monaco.editor.createModel(code, language);
 		lang = id;
 		editor.setModel(model);
+	}
+
+	async function getQuestion() {
+		const record = await pb.collection('questions').getOne(data.question);
+		console.log(record);
+		questionName = record.name;
+		question = record.problem;
+		testCases = record.testCase.allCases;
 	}
 
 	onMount(async () => {
@@ -76,7 +86,8 @@
 			fontSize: 18
 		});
 
-		loadCode(jsCode, 'javascript', 63);
+		loadCode(pyCode, 'python', 71);
+		getQuestion();
 	});
 
 	onDestroy(() => {
@@ -84,11 +95,20 @@
 		editor?.dispose();
 	});
 
-	// async function fetchQuestion(params:type) {
+	function runTest() {
+		OutputResult=""
+		testCases.forEach((element) => {
+			console.log(element);
+			element['userOut'] = '';
+			element['fail'] = '';
+			runCode(element);
+			
+		});
+		console.log(testCases);
+	}
 
-	// }
-
-	async function runCode() {
+	async function runCode(element: any) {
+		// testCases = [] // Ensure the test cases are not cleared
 		const url = 'https://judge.arcsaep.site/submissions?base64_encoded=true&wait=false&fields=*';
 		const options = {
 			method: 'POST',
@@ -98,16 +118,19 @@
 			},
 			body: JSON.stringify({
 				language_id: lang,
-				source_code: btoa(editor.getValue())
-				// stdin: 'SnVkZ2Uw'
+				source_code: btoa(editor.getValue()),
+				stdin: btoa(element.in),
+				expected_output: btoa(element.out)
 			})
 		};
+
 		try {
 			const response = await fetch(url, options);
 			const result = await response.json();
 			const tokenId = result['token'];
 			let statusCode = 1;
 			let submissionResult;
+
 			while (statusCode == 1 || statusCode == 2) {
 				try {
 					submissionResult = await getOutput(tokenId);
@@ -116,12 +139,24 @@
 					console.log('Error in statuscode');
 				}
 			}
+
 			if (submissionResult) {
 				console.log(submissionResult);
 				if (submissionResult.stdout != null) {
 					OutputResult = atob(submissionResult.stdout);
 					console.log(OutputResult);
+					element.userOut = OutputResult;
+
+					// Check if the output matches the expected output
+					if (submissionResult.status.id == 3) {
+						// Test case passed
+						element['fail'] = false;
+					} else if (submissionResult.status.id == 4) {
+						// Test case failed
+						element['fail'] = true;
+					}
 				} else {
+					// Handle compilation errors
 					OutputResult = atob(submissionResult.compile_output);
 				}
 			}
@@ -135,7 +170,6 @@
 		const options = {
 			method: 'GET',
 			headers: {
-				// 'x-rapidapi-key': apiKey,
 				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
 			}
 		};
@@ -151,53 +185,66 @@
 </script>
 
 <h1 class="absolute left-1/2 top-3 text-4xl font-bold text-white">IDE</h1>
-<!-- <h1 class="text-white">{data.question}</h1> -->
 <div class="fixed inset-3 flex h-10 justify-end text-xl">
 	<select
 		class="monaco mr-10 rounded-md border-none px-5 text-lg text-white"
 		on:change={handleChange}
 	>
+		<option value="py">Python</option>
 		<option value="js">JavaScript</option>
 		<option value="java">Java</option>
 		<option value="c">C</option>
-		<option value="py">Python</option>
 	</select>
 	<button
-		on:click={runCode}
+		on:click={runTest}
 		class="mr-6 size-10 text-green-500 transition-all delay-75 hover:scale-110 hover:text-green-300"
 		><FaPlay /></button
 	>
 </div>
 
-<main class="mr-3 grid h-screen grid-cols-3 grid-rows-6 gap-3 pb-3 pt-16 text-white">
-	<div class="monaco row-span-6 h-full w-full rounded-xl p-5">Question
-        {name}
-    </div>
-	<div class="monaco col-span-2 row-span-4 h-full w-full rounded-xl p-5">
-		<div class="h-full flex-grow rounded-2xl" bind:this={editorElement} />
-	</div>
-	<!-- <div class="monaco row-span-2 h-full w-full rounded-xl p-5">Custom Input</div> -->
-	<div class="monaco col-span-2 row-span-2 h-full w-full overflow-y-scroll rounded-xl p-5">
-		<h1>Test Cases</h1>
-		{#if !OutputResult}
-			<h1 class="mt-4 h-full items-center text-center">Run Program to Test</h1>
-		{:else}
-			<div class="grid h-full grid-cols-4">
-				<div class="col-span-1 h-full">
-					<button class="testPass">Test Case 1</button>
-					<button class="testFail">Test Case 2</button>
-					<button class="testPass">Test Case 3</button>
-					<button class="testPass">Test Case 4</button>
-					<button class="testPass">Test Case 5</button>
-					<button class="testPass">Test Case 6</button>
-				</div>
-				<div class="col-span-3 grid h-full grid-rows-3 rounded-lg">
-					<div class="ml-3 rounded-xl border border-white p-3">
-						<h1 class="mt-4 h-full overflow-auto whitespace-pre-wrap">{OutputResult}</h1>
-					</div>
-				</div>
+<main class="mr-3 grid h-screen grid-cols-[1fr_3fr] gap-3 pb-3 pt-16 text-white">
+	<div class="monaco top-16 h-full w-full rounded-xl p-5">
+		{#if !questionName}
+			<div class="flex h-full w-full items-center justify-center">
+				<QuestionLoader />
 			</div>
+		{:else}
+			<h1 class="font-bold text-red-500">Question: {questionName}</h1>
+			<h1 class="mt-4 h-full overflow-auto whitespace-pre-wrap text-sm">{question}</h1>
 		{/if}
+	</div>
+	<div class=" top-16 h-full w-full overflow-auto rounded-xl">
+		<div class="monaco h-4/5 w-full rounded-xl p-5">
+			<div class="h-full flex-grow rounded-2xl" bind:this={editorElement}></div>
+		</div>
+		<div class="monaco col-span-2 mt-3 h-max w-full overflow-y-scroll rounded-xl p-5">
+			<h1>Test Cases</h1>
+			{#if !OutputResult}
+				<h1 class="mt-4 h-20 items-center text-center">Run Program to Test</h1>
+			{:else}
+				<div class="grid h-full min-h-96 grid-cols-4">
+					<div class="col-span-1 h-full">
+						{#key testCases}
+							{#each testCases as { label, fail }, index}
+								<button
+									on:click={() => (currentTest = index)}
+									class={`${
+										fail ? 'testFail' : 'testPass'
+									} ${currentTest === index ? (fail ? 'bg-red-500' : 'bg-green-500') : ''}`}
+								>
+									Test Case: {testCases[index].case}
+								</button>
+							{/each}
+						{/key}
+					</div>
+					<Output
+						input={testCases[currentTest].in}
+						answer={testCases[currentTest].out}
+						output={testCases[currentTest].userOut}
+					/>
+				</div>
+			{/if}
+		</div>
 	</div>
 </main>
 
@@ -206,9 +253,9 @@
 		background-color: #1e1e1e;
 	}
 	.testPass {
-		@apply my-1 h-16 w-full rounded-xl border border-green-500 bg-zinc-900 font-bold text-white hover:bg-green-500;
+		@apply my-1 h-16 w-full rounded-xl border border-green-500 font-bold text-white hover:bg-green-500;
 	}
 	.testFail {
-		@apply my-1 h-16 w-full rounded-xl border border-red-500 bg-zinc-900 font-bold text-white hover:bg-red-500;
+		@apply my-1 h-16 w-full rounded-xl border border-red-500 font-bold text-white hover:bg-red-500;
 	}
 </style>
