@@ -1,6 +1,8 @@
 <script lang="ts">
-	//@ts-ignore
+	//@ts-nocheck
 	import FaPlay from 'svelte-icons/fa/FaPlay.svelte';
+	import FaPencilRuler from 'svelte-icons/fa/FaPencilRuler.svelte';
+	import IoIosCog from 'svelte-icons/io/IoIosCog.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import * as monaco from 'monaco-editor';
 	import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
@@ -154,7 +156,19 @@
 </div>
 
 <main class="mr-3 grid h-screen grid-cols-[1fr_3fr] gap-3 pb-3 pt-16 text-white">
-	<div class="monaco top-16 h-full w-full rounded-xl p-5">Playground</div>
+	<div class="monaco top-16 h-full w-full rounded-xl p-5">
+		<h1 class="text-center font-bold">Playground</h1>
+		<div class="flex flex-col items-center justify-center pt-16">
+			<div class="flex w-32 items-center justify-center">
+				<FaPencilRuler />
+			</div>
+			<h1 class="text-center">Create</h1>
+			<div class="flex w-40 items-center justify-center mt-10">
+				<IoIosCog/>
+			</div>
+			<h1 class="text-center">Test</h1>
+		</div>
+	</div>
 	<div class=" top-16 h-full w-full overflow-auto rounded-xl">
 		<div class="monaco h-4/5 w-full rounded-xl p-5">
 			<div class="h-full flex-grow rounded-2xl" bind:this={editorElement}></div>
