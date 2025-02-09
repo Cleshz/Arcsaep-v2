@@ -16,6 +16,7 @@
 	import { code as cCode } from '$lib/languages/c_code';
 	import Output from '../Output.svelte';
 	import QuestionLoader from '$lib/Loaders/QuestionLoader.svelte';
+	import CodeRunLoader from '$lib/Loaders/CodeRunLoader.svelte';
 
 	export let data;
 	let OutputResult: string;
@@ -96,6 +97,7 @@
 	});
 
 	async function runBatch(submissions: any) {
+		OutputResult = 'wait';
 		const url =
 			'https://judge.arcsaep.site/submissions/batch?base64_encoded=true&wait=false&fields=*';
 		const options = {
@@ -225,6 +227,10 @@
 			<h1>Test Cases</h1>
 			{#if !OutputResult}
 				<h1 class="mt-4 h-20 items-center text-center">Run Program to Test</h1>
+				{:else if OutputResult == 'wait'}
+				<div class="flex h-full w-full items-center justify-center -mt-10">
+					<CodeRunLoader />
+				</div>
 			{:else}
 				<div class="grid h-full min-h-96 grid-cols-4">
 					<div class="col-span-1 h-full">
