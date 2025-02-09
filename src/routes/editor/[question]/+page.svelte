@@ -132,12 +132,11 @@
 			}
 			// console.log(submissionResult.submissions);
 			if (submissionResult) {
-				let k=0;
+				let k = 0;
 				submissionResult.submissions.forEach((element) => {
-					if(element.status.id==3){
+					if (element.status.id == 3) {
 						testCases[k]['fail'] = false;
-					}
-					else{
+					} else {
 						testCases[k]['fail'] = true;
 					}
 					if (element.stdout != null) {
@@ -148,7 +147,7 @@
 						OutputResult = atob(element.compile_output || element.stderr);
 					}
 					testCases[k]['userOut'] = OutputResult;
-					k+=1
+					k += 1;
 				});
 			}
 		} catch (error) {
@@ -160,8 +159,8 @@
 		const submissions = testCases.map((testCase) => ({
 			language_id: lang,
 			source_code: editor.getValue(),
-			stdin: (testCase.in),
-			out: (testCase.out)
+			stdin: testCase.in,
+			out: testCase.out
 		}));
 		await runBatch(submissions);
 	}
@@ -212,8 +211,10 @@
 				<QuestionLoader />
 			</div>
 		{:else}
-			<h1 class="font-bold text-red-500">Question: {questionName}</h1>
-			<h1 class="mt-4 h-full overflow-auto whitespace-pre-wrap text-sm">{question}</h1>
+			<div class="flex flex-col h-full w-full ">
+				<h1 class="font-bold text-red-500">Question: {questionName}</h1>
+				<h1 class="mt-4 h-full overflow-auto whitespace-pre-wrap text-sm">{question}</h1>
+			</div>
 		{/if}
 	</div>
 	<div class=" top-16 h-full w-full overflow-auto rounded-xl">
@@ -260,5 +261,8 @@
 	}
 	.testFail {
 		@apply my-1 h-16 w-full rounded-xl border border-red-500 font-bold text-white hover:bg-red-500;
+	}
+	body{
+		scrollbar-width: 40px;
 	}
 </style>

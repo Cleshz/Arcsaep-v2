@@ -2,7 +2,8 @@
 	//@ts-nocheck
 	import FaPlay from 'svelte-icons/fa/FaPlay.svelte';
 	import FaPencilRuler from 'svelte-icons/fa/FaPencilRuler.svelte';
-	import IoIosCog from 'svelte-icons/io/IoIosCog.svelte';
+	import FaCogs from 'svelte-icons/fa/FaCogs.svelte';
+	import GiSpellBook from 'svelte-icons/gi/GiSpellBook.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import * as monaco from 'monaco-editor';
 	import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
@@ -16,6 +17,7 @@
 	import { code as javaCode } from '$lib/languages/java_code';
 	import { code as cCode } from '$lib/languages/c_code';
 	import Output from './Output.svelte';
+	import CodeRunLoader from '$lib/Loaders/CodeRunLoader.svelte';
 
 	let OutputResult: string;
 	let lang: number = 100;
@@ -75,6 +77,7 @@
 	});
 
 	async function runCode() {
+		OutputResult = 'wait';
 		const url = 'https://judge.arcsaep.site/submissions?base64_encoded=true&wait=false&fields=*';
 		const options = {
 			method: 'POST',
@@ -157,16 +160,26 @@
 
 <main class="mr-3 grid h-screen grid-cols-[1fr_3fr] gap-3 pb-3 pt-16 text-white">
 	<div class="monaco top-16 h-full w-full rounded-xl p-5">
-		<h1 class="text-center font-bold">Playground</h1>
+		<h1 class="text-center font-extrabold text-red-500">Playground</h1>
 		<div class="flex flex-col items-center justify-center pt-16">
-			<div class="flex w-32 items-center justify-center">
-				<FaPencilRuler />
+			<div class="-ml-6 flex h-32 items-center justify-center">
+				<div style="color: #ea3049;" class="h-full">
+					<FaPencilRuler />
+				</div>
+				<h1 class="anton ml-10 text-center text-4xl">Create</h1>
 			</div>
-			<h1 class="text-center">Create</h1>
-			<div class="flex w-40 items-center justify-center mt-10">
-				<IoIosCog/>
+			<div class="-mr-6 mt-10 flex h-36 items-center justify-center">
+				<h1 class="anton mr-10 text-center text-4xl">TEST</h1>
+				<div class="h-full text-purple-600">
+					<FaCogs />
+				</div>
 			</div>
-			<h1 class="text-center">Test</h1>
+			<div class="-ml-6 mt-10 flex h-40 items-center justify-center">
+				<div style="color: #ffe106;" class="h-full">
+					<GiSpellBook />
+				</div>
+				<h1 class="anton ml-10 text-center text-4xl">Learn</h1>
+			</div>
 		</div>
 	</div>
 	<div class=" top-16 h-full w-full overflow-auto rounded-xl">
@@ -174,25 +187,29 @@
 			<div class="h-full flex-grow rounded-2xl" bind:this={editorElement}></div>
 		</div>
 		<div class="monaco col-span-2 mt-3 h-max w-full overflow-y-scroll rounded-xl p-5">
-			<h1>Output</h1>
+			<h1 class="">Output</h1>
 
 			{#if !OutputResult}
-				<h1 class="mt-4 h-20 items-center text-center">Run Program to Test</h1>
+				<h1 class="mt-4 h-1/5 items-center text-center">Run Program to Test</h1>
+			{:else if OutputResult == 'wait'}
+				<div class="flex h-full w-full items-center justify-center -mt-10">
+					<CodeRunLoader />
+				</div>
 			{:else}
-				<h1 class="mt-4 h-full overflow-auto whitespace-pre-wrap">{OutputResult}</h1>
+				<h1 class="mt-4 h-full overflow-hidden whitespace-pre-wrap">{OutputResult}</h1>
 			{/if}
 		</div>
 	</div>
 </main>
 
 <style>
+	@import url('https://fonts.googleapis.com/css2?family=Anton+SC&display=swap');
 	.monaco {
 		background-color: #1e1e1e;
 	}
-	.testPass {
-		@apply my-1 h-16 w-full rounded-xl border border-green-500 font-bold text-white hover:bg-green-500;
-	}
-	.testFail {
-		@apply my-1 h-16 w-full rounded-xl border border-red-500 font-bold text-white hover:bg-red-500;
+	.anton {
+		font-family: 'Anton SC', serif;
+		font-weight: 400;
+		font-style: normal;
 	}
 </style>
