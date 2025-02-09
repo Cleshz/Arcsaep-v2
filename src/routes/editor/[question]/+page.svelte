@@ -1,5 +1,5 @@
 <script lang="ts">
-	//@ts-ignore
+	//@ts-nocheck
 	import FaPlay from 'svelte-icons/fa/FaPlay.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import * as monaco from 'monaco-editor';
@@ -53,7 +53,7 @@
 
 	async function getQuestion() {
 		const record = await pb.collection('questions').getOne(data.question);
-		console.log(record);
+		// console.log(record);
 		questionName = record.name;
 		question = record.problem;
 		testCases = record.testCase.allCases;
@@ -95,21 +95,9 @@
 		editor?.dispose();
 	});
 
-	function runTest() {
-		OutputResult=""
-		testCases.forEach((element) => {
-			console.log(element);
-			element['userOut'] = '';
-			element['fail'] = '';
-			runCode(element);
-			
-		});
-		console.log(testCases);
-	}
-
-	async function runCode(element: any) {
-		// testCases = [] // Ensure the test cases are not cleared
-		const url = 'https://judge.arcsaep.site/submissions?base64_encoded=true&wait=false&fields=*';
+	async function runBatch(submissions: any) {
+		const url =
+			'https://judge.arcsaep.site/submissions/batch?base64_encoded=true&wait=false&fields=*';
 		const options = {
 			method: 'POST',
 			headers: {
@@ -117,56 +105,65 @@
 				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
 			},
 			body: JSON.stringify({
-				language_id: lang,
-				source_code: btoa(editor.getValue()),
-				stdin: btoa(element.in),
-				expected_output: btoa(element.out)
+				submissions: submissions.map((sub) => ({
+					language_id: sub.language_id,
+					source_code: btoa(sub.source_code),
+					stdin: sub.stdin ? btoa(sub.stdin) : undefined,
+					expected_output: btoa(sub.out)
+				}))
 			})
 		};
-
 		try {
 			const response = await fetch(url, options);
 			const result = await response.json();
-			const tokenId = result['token'];
+			// console.log(result);
+			let tokens = [];
+			result.forEach((element) => {
+				tokens.push(element.token);
+			});
+			// console.log(tokens);
 			let statusCode = 1;
 			let submissionResult;
-
 			while (statusCode == 1 || statusCode == 2) {
 				try {
-					submissionResult = await getOutput(tokenId);
-					statusCode = submissionResult.status.id;
-				} catch (error) {
-					console.log('Error in statuscode');
-				}
+					submissionResult = await getOutput(tokens);
+					statusCode = submissionResult.submissions['0'].status.id;
+				} catch (error) {}
 			}
-
+			// console.log(submissionResult.submissions);
 			if (submissionResult) {
-				console.log(submissionResult);
-				if (submissionResult.stdout != null) {
-					OutputResult = atob(submissionResult.stdout);
-					console.log(OutputResult);
-					element.userOut = OutputResult;
+				let k=0;
+				submissionResult.submissions.forEach((element) => {
+					console.log(element);
+					if (element.stdout != null) {
+						OutputResult = atob(element.stdout);
 
-					// Check if the output matches the expected output
-					if (submissionResult.status.id == 3) {
-						// Test case passed
-						element['fail'] = false;
-					} else if (submissionResult.status.id == 4) {
-						// Test case failed
-						element['fail'] = true;
+						// console.log(OutputResult);
+					} else {
+						OutputResult = atob(element.compile_output || element.stderr);
 					}
-				} else {
-					// Handle compilation errors
-					OutputResult = atob(submissionResult.compile_output);
-				}
+					testCases[k]['userOut'] = OutputResult;
+					k+=1
+				});
 			}
 		} catch (error) {
 			console.error(error);
 		}
 	}
 
-	async function getOutput(tokenId: string) {
-		const url = `https://judge.arcsaep.site/submissions/${tokenId}?base64_encoded=true&fields=*`;
+	async function runCode() {
+		const submissions = testCases.map((testCase) => ({
+			language_id: lang,
+			source_code: editor.getValue(),
+			stdin: (testCase.in),
+			out: (testCase.out)
+		}));
+		await runBatch(submissions);
+	}
+
+	async function getOutput(tokens) {
+		const url = `https://judge.arcsaep.site/submissions/batch?tokens=${tokens}&base64_encoded=true`;
+
 		const options = {
 			method: 'GET',
 			headers: {
@@ -179,7 +176,8 @@
 			const result = await response.json();
 			return result;
 		} catch (error) {
-			console.error({ error });
+			console.error('Error fetching submission output:', error);
+			return null;
 		}
 	}
 </script>
@@ -196,7 +194,7 @@
 		<option value="c">C</option>
 	</select>
 	<button
-		on:click={runTest}
+		on:click={runCode}
 		class="mr-6 size-10 text-green-500 transition-all delay-75 hover:scale-110 hover:text-green-300"
 		><FaPlay /></button
 	>

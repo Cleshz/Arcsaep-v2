@@ -1,3 +1,5 @@
 export const code = `
-print("Hello World 🗿")
+name=input()
+print(f"hello, {name}")
+
 `;
