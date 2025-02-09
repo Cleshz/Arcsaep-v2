@@ -134,7 +134,12 @@
 			if (submissionResult) {
 				let k=0;
 				submissionResult.submissions.forEach((element) => {
-					console.log(element);
+					if(element.status.id==3){
+						testCases[k]['fail'] = false;
+					}
+					else{
+						testCases[k]['fail'] = true;
+					}
 					if (element.stdout != null) {
 						OutputResult = atob(element.stdout);
 

@@ -109,7 +109,7 @@
 					OutputResult = atob(submissionResult.stdout);
 					console.log(OutputResult);
 				} else {
-					OutputResult = atob(submissionResult.compile_output);
+					OutputResult = atob(submissionResult.compile_output || submissionResult.stderr);
 				}
 			}
 		} catch (error) {
