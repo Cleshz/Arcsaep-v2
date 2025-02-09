@@ -15,8 +15,6 @@
 	let filterUsers: any[] = [];
 	let showDescription: boolean = true;
 	let showFilter: boolean = true;
-	// let urlParams = new URLSearchParams(window.location.search).toString();
-	// let name = urlParams.slice(0, -1);
 	let userInput: string;
 	let Batch: string = 'ALL';
 
@@ -45,7 +43,7 @@
 			avatar: element.expand?.user?.avatar,
 			userid: element.expand?.user?.id,
 			batch: element.expand?.user?.batch,
-			hname: element.expand?.user?.name,
+			
 			username: element.expand?.user?.username,
 			pronouns: element.expand?.user?.pronouns,
 			jdate: element.expand?.user?.created,
@@ -53,9 +51,8 @@
 		}));
 		filterUsers = allUsers;
 
-		// console.log(allUsers);
+
 	}
-	//   getUser(name);
 	onMount(() => {
 		getAllUsers();
 	});
@@ -69,11 +66,7 @@
 	}
 </script>
 
-<!-- <div>
-      <input class="w-60">
-  </div> -->
-<!-- {#if userExist} -->
-<!-- <p class="text-white">{name} Exists!</p> -->
+
 
 <Header name="Users" />
 <div class="ml-10 mr-14 flex flex-row">
@@ -142,7 +135,6 @@
 				username={user.username}
 				userid={user.userid}
 				batch={user.batch}
-				hname={user.hname}
 				created={user.jdate}
 				pronouns={user.pronouns}
 				search={userInput}
@@ -152,9 +144,6 @@
 	{/key}
 </div>
 
-<!-- {:else}
-  <p class="text-white">{name} Doesnt Exist!</p>
-  {/if} -->
 
 <style>
 	.button-container:hover .description {
