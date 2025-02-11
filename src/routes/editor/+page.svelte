@@ -161,26 +161,27 @@
 <main class="mr-3 grid h-screen grid-cols-[1fr_3fr] gap-3 pb-3 pt-16 text-white">
 	<div class="monaco top-16 h-full w-full rounded-xl p-5">
 		<h1 class="text-center font-extrabold text-red-500">Playground</h1>
-		<div class="flex flex-col items-center justify-center pt-16">
-			<div class="-ml-6 flex h-32 items-center justify-center">
-				<div style="color: #ea3049;" class="h-full">
+		<div class="flex h-full w-full flex-col items-center justify-center py-5 space-y-5">
+			<div class="flex w-full items-center justify-center rounded-xl px-10 py-5">
+				<div style="color: #ea3049;" class="flex items-center">
 					<FaPencilRuler />
 				</div>
-				<h1 class="anton ml-10 text-center text-4xl">Create</h1>
+				<h1 class="anton ml-5 text-center text-4xl">Create</h1>
 			</div>
-			<div class="-mr-6 mt-10 flex h-36 items-center justify-center">
-				<h1 class="anton mr-10 text-center text-4xl">TEST</h1>
-				<div class="h-full text-purple-600">
+			<div class="flex w-full items-center justify-center rounded-xl px-10 py-5">
+				<h1 class="anton mr-5 text-center text-4xl">TEST</h1>
+				<div class="flex items-center text-purple-600">
 					<FaCogs />
 				</div>
 			</div>
-			<div class="-ml-6 mt-10 flex h-40 items-center justify-center">
-				<div style="color: #ffe106;" class="h-full">
+			<div class="flex w-full items-center justify-center rounded-xl px-10 py-5">
+				<div style="color: #ffe106;" class="flex items-center">
 					<GiSpellBook />
 				</div>
-				<h1 class="anton ml-10 text-center text-4xl">Learn</h1>
+				<h1 class="anton ml-5 text-center text-4xl">Learn</h1>
 			</div>
 		</div>
+		
 	</div>
 	<div class=" top-16 h-full w-full overflow-auto rounded-xl">
 		<div class="monaco h-4/5 w-full rounded-xl p-5">
@@ -190,13 +191,16 @@
 			<h1 class="">Output</h1>
 
 			{#if !OutputResult}
-				<h1 class="mt-4 h-1/5 items-center text-center">Run Program to Test</h1>
+				<h1 class="anton my-10 mt-4 items-center text-center text-2xl text-red-500">
+					Run Program to Test
+				</h1>
 			{:else if OutputResult == 'wait'}
-				<div class="flex h-full w-full items-center justify-center -mt-10">
+				<div class="my-10 -mt-10 flex h-full w-full flex-col items-center justify-center">
 					<CodeRunLoader />
+					<h1 class="">Loading...</h1>
 				</div>
 			{:else}
-				<h1 class="mt-4 h-full overflow-hidden whitespace-pre-wrap">{OutputResult}</h1>
+				<h1 class="my-8 h-full overflow-hidden whitespace-pre-wrap">{OutputResult}</h1>
 			{/if}
 		</div>
 	</div>

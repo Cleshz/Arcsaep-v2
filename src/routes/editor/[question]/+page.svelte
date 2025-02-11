@@ -57,7 +57,8 @@
 		// console.log(record);
 		questionName = record.name;
 		question = record.problem;
-		testCases = record.testCase.allCases;
+		testCases = record.testCase;
+		// console.log(testCases)
 	}
 
 	onMount(async () => {
@@ -152,6 +153,13 @@
 					k += 1;
 				});
 			}
+			let success=0
+			testCases.forEach(testCase => {
+				if(testCase.fail==false){
+					success+=1
+				}
+				console.log(success)
+			});
 		} catch (error) {
 			console.error(error);
 		}
@@ -226,10 +234,13 @@
 		<div class="monaco col-span-2 mt-3 h-max w-full overflow-y-scroll rounded-xl p-5">
 			<h1>Test Cases</h1>
 			{#if !OutputResult}
-				<h1 class="mt-4 h-20 items-center text-center">Run Program to Test</h1>
+			<h1 class="anton my-10 mt-4 items-center text-center text-2xl text-red-500">
+				Run Program to Test
+			</h1>
 				{:else if OutputResult == 'wait'}
-				<div class="flex h-full w-full items-center justify-center -mt-10">
+				<div class="my-10 -mt-10 flex h-full w-full flex-col items-center justify-center">
 					<CodeRunLoader />
+					<h1 class="">Loading...</h1>
 				</div>
 			{:else}
 				<div class="grid h-full min-h-96 grid-cols-4">
@@ -259,6 +270,12 @@
 </main>
 
 <style>
+	@import url('https://fonts.googleapis.com/css2?family=Anton+SC&display=swap');
+	.anton {
+		font-family: 'Anton SC', serif;
+		font-weight: 400;
+		font-style: normal;
+	}
 	.monaco {
 		background-color: #1e1e1e;
 	}
