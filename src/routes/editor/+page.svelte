@@ -170,7 +170,7 @@
 			</div>
 			<div class="flex w-full items-center justify-center rounded-xl px-10 py-5">
 				<h1 class="anton mr-5 text-center text-4xl">TEST</h1>
-				<div class="flex items-center text-purple-600">
+				<div style="color: #4c89b3;" class="flex items-center">
 					<FaCogs />
 				</div>
 			</div>
