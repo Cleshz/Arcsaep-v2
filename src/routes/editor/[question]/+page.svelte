@@ -1,5 +1,5 @@
 <script lang="ts">
-	//@ts-nocheck
+	// @ts-nocheck 
 	import FaPlay from 'svelte-icons/fa/FaPlay.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import * as monaco from 'monaco-editor';
@@ -52,6 +52,10 @@
 		editor.setModel(model);
 	}
 
+	function preventPaste(event: ClipboardEvent) {
+		event.preventDefault();
+	}
+
 	async function getQuestion() {
 		const record = await pb.collection('questions').getOne(data.question);
 		// console.log(record);
@@ -84,9 +88,20 @@
 
 		editor = monaco.editor.create(editorElement, {
 			automaticLayout: true,
+			contextmenu: false,
 			theme: 'vs-dark',
-			fontSize: 18
+			fontSize: 18,
 		});
+
+			// Disable pasting using key event detection
+			editor.onKeyDown((event) => {
+				const { keyCode, ctrlKey, metaKey } = event;
+				// Check for common paste shortcuts (Ctrl+V / Cmd+V)
+				if ((keyCode === 33 || keyCode === 52) && (metaKey || ctrlKey)) {
+					event.preventDefault();
+					console.log("Pasting is disabled");
+				}
+			});
 
 		loadCode(pyCode, 'python', 71);
 		getQuestion();
@@ -194,6 +209,8 @@
 			return null;
 		}
 	}
+
+
 </script>
 
 <h1 class="absolute left-1/2 top-3 text-4xl font-bold text-white">IDE</h1>
@@ -228,8 +245,9 @@
 		{/if}
 	</div>
 	<div class=" top-16 h-full w-full overflow-auto rounded-xl">
-		<div class="monaco h-4/5 w-full rounded-xl p-5">
-			<div class="h-full flex-grow rounded-2xl" bind:this={editorElement}></div>
+		<div class="monaco h-4/5 w-full rounded-xl p-5" >
+			<div class="h-full flex-grow rounded-2xl" bind:this={editorElement} on:paste={preventPaste} ></div>
+		
 		</div>
 		<div class="monaco col-span-2 mt-3 h-max w-full overflow-y-scroll rounded-xl p-5">
 			<h1>Test Cases</h1>
