@@ -4,7 +4,6 @@
   export let avatar: string = "";
   export let username: string = "username";
   export let batch: string = "batch";
-  export let hname: string = "hrname";
   export let pronouns: string = "";
   export let created: string = "";
   export let search: string = "";
@@ -48,10 +47,8 @@
         </div>
         <ul class="ml-5 space-y-2 h-40 cursor-default">
           <li class="text-xl font-extrabold">{username}</li>
-          <li class="text-sm font-bold">{hname}</li>
           <li>{pronouns}</li>
           <li>{batch}</li>
-          <li>hello</li>
           <br />
         </ul>
       </div>

@@ -204,7 +204,7 @@
               Token
             </button>
             <button on:click={scrollToSection} class="bg-blue-500 text-white px-4 py-2 rounded">
-              Go to Section
+              Add Question
             </button>
           </div>
 
@@ -257,11 +257,107 @@
 
 
     <section bind:this={sectionRef}>
-      <div class="bg-yellow-300 h-screen flex items-center justify-center">
-        <h1 class="">Section for adding question<br>Don't bully me for yellow color. Am not in a mood to do this page.</h1>
-        
+      <div class="bg-black  h-screen flex relative">
+        <!-- Left Sidebar (Textarea) -->
+        <div class=" h-full w-1/3 p-4 border-r-2 border-r-white-500 ">
+          <textarea
+            class="w-full h-full p-4 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none bg-gray-100 dark:bg-gray-800 dark:text-white"
+            placeholder="Write your Question..."
+          ></textarea>
+        </div>
+    
+        <!-- Right Content (Table) -->
+        <div class=" flex-1 p-4 overflow-auto relative">
+          <table class="border-collapse border border-gray-400 w-full mt-10">
+            <thead>
+              <tr class="bg-gray-200">
+                <th class="border border-gray-400 px-4 py-2">Test</th>
+                <th class="border border-gray-400 px-4 py-2">Input</th>
+                <th class="border border-gray-400 px-4 py-2">Expected Output</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border border-gray-400">
+                <td class="border border-gray-400 px-4 py-2 text-white font-bold">
+                  Test Case 1
+                </td>
+                <td class="border border-gray-400 px-4 py-2">
+                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Input">
+                </td>
+                <td class="border border-gray-400 px-4 py-2">
+                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Output">
+                </td>
+              </tr>
+              <tr class="border border-gray-400">
+                <td class="border border-gray-400 px-4 py-2 text-white font-bold">
+                  Test Case 2
+                </td>
+                <td class="border border-gray-400 px-4 py-2">
+                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Input">
+                </td>
+                <td class="border border-gray-400 px-4 py-2">
+                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Output">
+                </td>
+              </tr>
+              <tr class="border border-gray-400">
+                <td class="border border-gray-400 px-4 py-2 text-white font-bold">
+                  Test Case 3
+                </td>
+                <td class="border border-gray-400 px-4 py-2">
+                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Input">
+                </td>
+                <td class="border border-gray-400 px-4 py-2">
+                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Output">
+                </td>
+              </tr>
+              <tr class="border border-gray-400">
+                <td class="border border-gray-400 px-4 py-2 text-white font-bold">
+                  Test Case 4
+                </td>
+                <td class="border border-gray-400 px-4 py-2">
+                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Input">
+                </td>
+                <td class="border border-gray-400 px-4 py-2">
+                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Output">
+                </td>
+              </tr>
+              <tr class="border border-gray-400">
+                <td class="border border-gray-400 px-4 py-2 text-white font-bold">
+                  Test Case 5
+                </td>
+                <td class="border border-gray-400 px-4 py-2">
+                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Input">
+                </td>
+                <td class="border border-gray-400 px-4 py-2">
+                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Output">
+                </td>
+              </tr>
+              <tr class="border border-gray-400">
+                <td class="border border-gray-400 px-4 py-2 text-white font-bold">
+                  Test Case 6
+                </td>
+                <td class="border border-gray-400 px-4 py-2">
+                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Input">
+                </td>
+                <td class="border border-gray-400 px-4 py-2">
+                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Output">
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="bg-yellow-600 ">
+            <h1 class="font-bold text-red-600">
+              Disclaimer this Page is not finished
+            </h1>
+          </div>
+          <button class="bg-green-500 text-white text-xl px-6 py-3 bottom-2 right-4 absolute rounded-lg">
+            Submit
+          </button>
+          
+        </div>
       </div>
     </section>
+    
 
 
   

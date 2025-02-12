@@ -1,5 +1,5 @@
 <script lang="ts">
-	//@ts-ignore
+	//@ts-nocheck
 	import FaPlay from 'svelte-icons/fa/FaPlay.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import * as monaco from 'monaco-editor';
@@ -16,6 +16,7 @@
 	import { code as cCode } from '$lib/languages/c_code';
 	import Output from '../Output.svelte';
 	import QuestionLoader from '$lib/Loaders/QuestionLoader.svelte';
+	import CodeRunLoader from '$lib/Loaders/CodeRunLoader.svelte';
 
 	export let data;
 	let OutputResult: string;
@@ -53,10 +54,11 @@
 
 	async function getQuestion() {
 		const record = await pb.collection('questions').getOne(data.question);
-		console.log(record);
+		// console.log(record);
 		questionName = record.name;
 		question = record.problem;
-		testCases = record.testCase.allCases;
+		testCases = record.testCase;
+		// console.log(testCases)
 	}
 
 	onMount(async () => {
@@ -95,21 +97,10 @@
 		editor?.dispose();
 	});
 
-	function runTest() {
-		OutputResult=""
-		testCases.forEach((element) => {
-			console.log(element);
-			element['userOut'] = '';
-			element['fail'] = '';
-			runCode(element);
-			
-		});
-		console.log(testCases);
-	}
-
-	async function runCode(element: any) {
-		// testCases = [] // Ensure the test cases are not cleared
-		const url = 'https://judge.arcsaep.site/submissions?base64_encoded=true&wait=false&fields=*';
+	async function runBatch(submissions: any) {
+		OutputResult = 'wait';
+		const url =
+			'https://judge.arcsaep.site/submissions/batch?base64_encoded=true&wait=false&fields=*';
 		const options = {
 			method: 'POST',
 			headers: {
@@ -117,56 +108,76 @@
 				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
 			},
 			body: JSON.stringify({
-				language_id: lang,
-				source_code: btoa(editor.getValue()),
-				stdin: btoa(element.in),
-				expected_output: btoa(element.out)
+				submissions: submissions.map((sub) => ({
+					language_id: sub.language_id,
+					source_code: btoa(sub.source_code),
+					stdin: sub.stdin ? btoa(sub.stdin) : undefined,
+					expected_output: btoa(sub.out)
+				}))
 			})
 		};
-
 		try {
 			const response = await fetch(url, options);
 			const result = await response.json();
-			const tokenId = result['token'];
+			// console.log(result);
+			let tokens = [];
+			result.forEach((element) => {
+				tokens.push(element.token);
+			});
+			// console.log(tokens);
 			let statusCode = 1;
 			let submissionResult;
-
 			while (statusCode == 1 || statusCode == 2) {
 				try {
-					submissionResult = await getOutput(tokenId);
-					statusCode = submissionResult.status.id;
-				} catch (error) {
-					console.log('Error in statuscode');
-				}
+					submissionResult = await getOutput(tokens);
+					statusCode = submissionResult.submissions['0'].status.id;
+				} catch (error) {}
 			}
-
+			// console.log(submissionResult.submissions);
 			if (submissionResult) {
-				console.log(submissionResult);
-				if (submissionResult.stdout != null) {
-					OutputResult = atob(submissionResult.stdout);
-					console.log(OutputResult);
-					element.userOut = OutputResult;
-
-					// Check if the output matches the expected output
-					if (submissionResult.status.id == 3) {
-						// Test case passed
-						element['fail'] = false;
-					} else if (submissionResult.status.id == 4) {
-						// Test case failed
-						element['fail'] = true;
+				let k = 0;
+				submissionResult.submissions.forEach((element) => {
+					if (element.status.id == 3) {
+						testCases[k]['fail'] = false;
+					} else {
+						testCases[k]['fail'] = true;
 					}
-				} else {
-					// Handle compilation errors
-					OutputResult = atob(submissionResult.compile_output);
-				}
+					if (element.stdout != null) {
+						OutputResult = atob(element.stdout);
+
+						// console.log(OutputResult);
+					} else {
+						OutputResult = atob(element.compile_output || element.stderr);
+					}
+					testCases[k]['userOut'] = OutputResult;
+					k += 1;
+				});
 			}
+			let success=0
+			testCases.forEach(testCase => {
+				if(testCase.fail==false){
+					success+=1
+				}
+				console.log(success)
+			});
 		} catch (error) {
 			console.error(error);
 		}
 	}
 
-	async function getOutput(tokenId: string) {
-		const url = `https://judge.arcsaep.site/submissions/${tokenId}?base64_encoded=true&fields=*`;
+	async function runCode() {
+		const submissions = testCases.map((testCase) => ({
+			language_id: lang,
+			source_code: editor.getValue(),
+			stdin: testCase.in,
+			out: testCase.out
+		}));
+		await runBatch(submissions);
+	}
+
+	async function getOutput(tokens) {
+		const url = `https://judge.arcsaep.site/submissions/batch?tokens=${tokens}&base64_encoded=true`;
+
 		const options = {
 			method: 'GET',
 			headers: {
@@ -179,7 +190,8 @@
 			const result = await response.json();
 			return result;
 		} catch (error) {
-			console.error({ error });
+			console.error('Error fetching submission output:', error);
+			return null;
 		}
 	}
 </script>
@@ -196,7 +208,7 @@
 		<option value="c">C</option>
 	</select>
 	<button
-		on:click={runTest}
+		on:click={runCode}
 		class="mr-6 size-10 text-green-500 transition-all delay-75 hover:scale-110 hover:text-green-300"
 		><FaPlay /></button
 	>
@@ -209,8 +221,10 @@
 				<QuestionLoader />
 			</div>
 		{:else}
-			<h1 class="font-bold text-red-500">Question: {questionName}</h1>
-			<h1 class="mt-4 h-full overflow-auto whitespace-pre-wrap text-sm">{question}</h1>
+			<div class="flex flex-col h-full w-full ">
+				<h1 class="font-bold text-red-500">Question: {questionName}</h1>
+				<h1 class="mt-4 h-full overflow-auto whitespace-pre-wrap text-sm">{question}</h1>
+			</div>
 		{/if}
 	</div>
 	<div class=" top-16 h-full w-full overflow-auto rounded-xl">
@@ -220,7 +234,14 @@
 		<div class="monaco col-span-2 mt-3 h-max w-full overflow-y-scroll rounded-xl p-5">
 			<h1>Test Cases</h1>
 			{#if !OutputResult}
-				<h1 class="mt-4 h-20 items-center text-center">Run Program to Test</h1>
+			<h1 class="anton my-10 mt-4 items-center text-center text-2xl text-red-500">
+				Run Program to Test
+			</h1>
+				{:else if OutputResult == 'wait'}
+				<div class="my-10 -mt-10 flex h-full w-full flex-col items-center justify-center">
+					<CodeRunLoader />
+					<h1 class="">Loading...</h1>
+				</div>
 			{:else}
 				<div class="grid h-full min-h-96 grid-cols-4">
 					<div class="col-span-1 h-full">
@@ -249,6 +270,12 @@
 </main>
 
 <style>
+	@import url('https://fonts.googleapis.com/css2?family=Anton+SC&display=swap');
+	.anton {
+		font-family: 'Anton SC', serif;
+		font-weight: 400;
+		font-style: normal;
+	}
 	.monaco {
 		background-color: #1e1e1e;
 	}
@@ -257,5 +284,8 @@
 	}
 	.testFail {
 		@apply my-1 h-16 w-full rounded-xl border border-red-500 font-bold text-white hover:bg-red-500;
+	}
+	body{
+		scrollbar-width: 40px;
 	}
 </style>
