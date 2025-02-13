@@ -175,6 +175,60 @@
     function scrollToSection() {
       sectionRef?.scrollIntoView({ behavior: 'smooth' });
     }
+
+
+
+
+
+let questionName: string = "";
+let questionText: string = "";
+
+let testCases = Array.from({ length: 6 }, () => ({ input: "", output: "" }));
+
+async function submitQuestion() {
+  try {
+    // Convert test cases into the required structure
+    const formattedTestCases = testCases.map((tc, index) => ({
+      case: (index + 1).toString(), // Convert index to string
+      in: tc.input, // Store input value
+      out: tc.output // Store expected output
+    }));
+
+    // ✅ Log the data before sending
+    console.log("Submitting data:", {
+      name: questionName,
+      problem: questionText,
+      testCase: formattedTestCases
+    });
+
+    // ✅ Ensure testCase is stored as an array
+    const record = await pb.collection("questions").create({
+      name: questionName,
+      problem: questionText,
+      testCase: formattedTestCases // ✅ Should be stored as an array
+    });
+
+    console.log("Successfully added:", record);
+    alert("Question submitted successfully!");
+
+    // Reset form fields
+    questionName = "";
+    questionText = "";
+    testCases = Array.from({ length: 6 }, () => ({ input: "", output: "" }));
+
+  } catch (err: unknown) {
+    console.error("Error submitting question:", err);
+    
+    if (err instanceof Error) {
+      alert("Error submitting question: " + err.message);
+    } else {
+      alert("An unknown error occurred");
+    }
+  }
+
+}
+
+
   </script>
   
   
@@ -259,16 +313,29 @@
     <section bind:this={sectionRef}>
       <div class="bg-black  h-screen flex relative">
         <!-- Left Sidebar (Textarea) -->
-        <div class=" h-full w-1/3 p-4 border-r-2 border-r-white-500 ">
+        <div class="h-full w-1/3 p-4 border-r-2 border-white">
+          <h6 class="text-white font-bold">Question Name</h6>
+          
+          <input 
+            type="text" 
+            class="w-full p-2 border rounded-md border-gray-600 bg-gray-950 text-white" 
+            placeholder="Output"
+            bind:value={questionName}>
+
+          <h6 class="text-white font-bold mt-2">Question</h6>
           <textarea
-            class="w-full h-full p-4 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none bg-gray-100 dark:bg-gray-800 dark:text-white"
+            class="w-full h-5/6 mt-2 p-4 border border-gray-300 rounded-lg shadow-sm 
+                   focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 
+                   resize-none bg-gray-950 text-white"
             placeholder="Write your Question..."
+            bind:value={questionText}
           ></textarea>
         </div>
+        
     
         <!-- Right Content (Table) -->
         <div class=" flex-1 p-4 overflow-auto relative">
-          <table class="border-collapse border border-gray-400 w-full mt-10">
+          <table class="border-none  w-full mt-10">
             <thead>
               <tr class="bg-gray-200">
                 <th class="border border-gray-400 px-4 py-2">Test</th>
@@ -277,80 +344,29 @@
               </tr>
             </thead>
             <tbody>
-              <tr class="border border-gray-400">
-                <td class="border border-gray-400 px-4 py-2 text-white font-bold">
-                  Test Case 1
+              {#each testCases as testCase, index}
+              <tr class="border-none">
+                <td class="border-none px-4 py-2 text-white font-bold">
+                  Test Case {index + 1}
                 </td>
-                <td class="border border-gray-400 px-4 py-2">
-                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Input">
+                <td class="border-none px-4 py-2">
+                  <input type="text" class="w-full p-2 border rounded-md border-gray-600 bg-gray-950 text-white" placeholder="Input" bind:value={testCases[index].input}>
                 </td>
-                <td class="border border-gray-400 px-4 py-2">
-                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Output">
-                </td>
-              </tr>
-              <tr class="border border-gray-400">
-                <td class="border border-gray-400 px-4 py-2 text-white font-bold">
-                  Test Case 2
-                </td>
-                <td class="border border-gray-400 px-4 py-2">
-                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Input">
-                </td>
-                <td class="border border-gray-400 px-4 py-2">
-                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Output">
+                <td class="border-none px-4 py-2">
+                  <input type="text" class="w-full p-2 border rounded-md border-gray-600 bg-gray-950 text-white" placeholder="Output" bind:value={testCases[index].output}>
                 </td>
               </tr>
-              <tr class="border border-gray-400">
-                <td class="border border-gray-400 px-4 py-2 text-white font-bold">
-                  Test Case 3
-                </td>
-                <td class="border border-gray-400 px-4 py-2">
-                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Input">
-                </td>
-                <td class="border border-gray-400 px-4 py-2">
-                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Output">
-                </td>
-              </tr>
-              <tr class="border border-gray-400">
-                <td class="border border-gray-400 px-4 py-2 text-white font-bold">
-                  Test Case 4
-                </td>
-                <td class="border border-gray-400 px-4 py-2">
-                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Input">
-                </td>
-                <td class="border border-gray-400 px-4 py-2">
-                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Output">
-                </td>
-              </tr>
-              <tr class="border border-gray-400">
-                <td class="border border-gray-400 px-4 py-2 text-white font-bold">
-                  Test Case 5
-                </td>
-                <td class="border border-gray-400 px-4 py-2">
-                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Input">
-                </td>
-                <td class="border border-gray-400 px-4 py-2">
-                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Output">
-                </td>
-              </tr>
-              <tr class="border border-gray-400">
-                <td class="border border-gray-400 px-4 py-2 text-white font-bold">
-                  Test Case 6
-                </td>
-                <td class="border border-gray-400 px-4 py-2">
-                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Input">
-                </td>
-                <td class="border border-gray-400 px-4 py-2">
-                  <input type="text" class="w-full p-2 border rounded-md bg-gray-800" placeholder="Output">
-                </td>
-              </tr>
+              
+              {/each}
             </tbody>
+        
           </table>
           <div class="bg-yellow-600 ">
             <h1 class="font-bold text-red-600">
               Disclaimer this Page is not finished
             </h1>
           </div>
-          <button class="bg-green-500 text-white text-xl px-6 py-3 bottom-2 right-4 absolute rounded-lg">
+          <button class="bg-green-500 text-white text-xl px-6 py-3 bottom-10 right-12 absolute rounded-lg" on:click={submitQuestion}>
             Submit
           </button>
           
