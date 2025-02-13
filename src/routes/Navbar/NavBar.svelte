@@ -126,7 +126,7 @@
 					<img
 						src={$currentUser?.avatar
 							? `${pbLink}/api/files/_pb_users_auth_/${$currentUser?.id}/${$currentUser?.avatar}`
-							: `https://api.dicebear.com/8.x/identicon/svg?seed=${$currentUser?.name}`}
+							: `https://api.dicebear.com/8.x/identicon/svg?seed=${$currentUser?.username}`}
 						alt=""
 						class="h-12 w-12 rounded-full border-2 border-zinc-700 object-contain"
 					/>

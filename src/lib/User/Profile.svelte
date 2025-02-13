@@ -14,7 +14,7 @@
 	import SimpleLoader from "$lib/Loaders/SimpleLoader.svelte";
 
   let avatar: string;
-  let displayName: string;
+  // let displayName: string;
   let userName: string;
   let pronoun: string;
   let bOptions = [
@@ -44,12 +44,12 @@
       expand: 'team',
     });
     avatar = record["avatar"];
-    displayName = record["name"];
+    // displayName = record["name"];
     userName = record["username"];
     pronoun = record["pronouns"];
     batch = record["batch"];
     const date = record["created"];
-    team = record.expand.team.teamname
+    team = record.expand?.team.teamname
     // console.log(record.expand.team.teamname)
     
 
@@ -91,7 +91,7 @@
       data = {
         avatar: file,
         username: userName,
-        name: displayName,
+        // name: displayName,
         batch,
         pronouns: pronoun,
       };
@@ -178,10 +178,10 @@
 
     <div class="border-b-gray-800 border-spacing-5 w-96 border-b"></div>
 
-    <div class="Display mb-8 mt-5">
+    <!-- <div class="Display mb-8 mt-5">
       <p class="label">Hackerrank Name</p>
       <div class="inputBox">{displayName}</div>
-    </div>
+    </div> -->
 
     <div class="border-b-gray-800 border-spacing-5 w-96 border-b"></div>
 
@@ -255,7 +255,7 @@
         </div>
         <ul class="ml-5 space-y-2 h-40 cursor-default">
           <li class="text-xl font-extrabold">{userName}</li>
-          <li class="text-sm font-bold">#{displayName}</li>
+          <!-- <li class="text-sm font-bold">#{displayName}</li> -->
           <li>{pronoun}</li>
           <li>{batch}</li>
           <li class="text-cyan-300 font-extrabold">{team}</li>

@@ -8,7 +8,6 @@
   import FaCheck from "svelte-icons/fa/FaCheck.svelte";
   import FaTimes from "svelte-icons/fa/FaTimes.svelte";
 
-  let name: string;
   let username: string="";
   let email: string;
   let password: string = "";
@@ -47,7 +46,6 @@
   async function signup() {
     try {
       const data = {
-        name,
         username,
         email,
         password,
@@ -66,7 +64,6 @@
       await pb.collection("users").requestVerification(email);
       username = "";
       password = "";
-      name = "";
       email = "";
       passwordConfirm = "";
 
@@ -86,7 +83,6 @@
       if (!error) {
         username = "";
         password = "";
-        name = "";
         email = "";
       }
     }
@@ -126,16 +122,6 @@
     {/if}
   </div>
 
-    <p class="text-xl pb-1 pt-4">
-      HackerRank Username
-    </p>
-    <input
-      class="inputBox"
-      type="text"
-      placeholder="Enter HackerRank Username"
-      bind:value={name}
-
-    />
     <p class="text-xl pb-1 pt-4">
       College Outlook ID
       <span style="font-size: x-small;">(Other emails wont work!)</span>

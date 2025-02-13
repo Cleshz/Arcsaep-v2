@@ -1,5 +1,5 @@
 <script lang="ts">
-	//@ts-nocheck
+	// @ts-nocheck 
 	import FaPlay from 'svelte-icons/fa/FaPlay.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import * as monaco from 'monaco-editor';
@@ -16,6 +16,7 @@
 	import { code as cCode } from '$lib/languages/c_code';
 	import Output from '../Output.svelte';
 	import QuestionLoader from '$lib/Loaders/QuestionLoader.svelte';
+	import CodeRunLoader from '$lib/Loaders/CodeRunLoader.svelte';
 
 	export let data;
 	let OutputResult: string;
@@ -51,12 +52,17 @@
 		editor.setModel(model);
 	}
 
+	function preventPaste(event: ClipboardEvent) {
+		event.preventDefault();
+	}
+
 	async function getQuestion() {
 		const record = await pb.collection('questions').getOne(data.question);
 		// console.log(record);
 		questionName = record.name;
 		question = record.problem;
-		testCases = record.testCase.allCases;
+		testCases = record.testCase;
+		// console.log(testCases)
 	}
 
 	onMount(async () => {
@@ -82,9 +88,20 @@
 
 		editor = monaco.editor.create(editorElement, {
 			automaticLayout: true,
+			contextmenu: false,
 			theme: 'vs-dark',
-			fontSize: 18
+			fontSize: 18,
 		});
+
+			// Disable pasting using key event detection
+			editor.onKeyDown((event) => {
+				const { keyCode, ctrlKey, metaKey } = event;
+				// Check for common paste shortcuts (Ctrl+V / Cmd+V)
+				if ((keyCode === 33 || keyCode === 52) && (metaKey || ctrlKey)) {
+					event.preventDefault();
+					console.log("Pasting is disabled");
+				}
+			});
 
 		loadCode(pyCode, 'python', 71);
 		getQuestion();
@@ -96,6 +113,7 @@
 	});
 
 	async function runBatch(submissions: any) {
+		OutputResult = 'wait';
 		const url =
 			'https://judge.arcsaep.site/submissions/batch?base64_encoded=true&wait=false&fields=*';
 		const options = {
@@ -150,6 +168,13 @@
 					k += 1;
 				});
 			}
+			let success=0
+			testCases.forEach(testCase => {
+				if(testCase.fail==false){
+					success+=1
+				}
+				console.log(success)
+			});
 		} catch (error) {
 			console.error(error);
 		}
@@ -184,6 +209,8 @@
 			return null;
 		}
 	}
+
+
 </script>
 
 <h1 class="absolute left-1/2 top-3 text-4xl font-bold text-white">IDE</h1>
@@ -218,13 +245,21 @@
 		{/if}
 	</div>
 	<div class=" top-16 h-full w-full overflow-auto rounded-xl">
-		<div class="monaco h-4/5 w-full rounded-xl p-5">
-			<div class="h-full flex-grow rounded-2xl" bind:this={editorElement}></div>
+		<div class="monaco h-4/5 w-full rounded-xl p-5" >
+			<div class="h-full flex-grow rounded-2xl" bind:this={editorElement} on:paste={preventPaste} ></div>
+		
 		</div>
 		<div class="monaco col-span-2 mt-3 h-max w-full overflow-y-scroll rounded-xl p-5">
 			<h1>Test Cases</h1>
 			{#if !OutputResult}
-				<h1 class="mt-4 h-20 items-center text-center">Run Program to Test</h1>
+			<h1 class="anton my-10 mt-4 items-center text-center text-2xl text-red-500">
+				Run Program to Test
+			</h1>
+				{:else if OutputResult == 'wait'}
+				<div class="my-10 -mt-10 flex h-full w-full flex-col items-center justify-center">
+					<CodeRunLoader />
+					<h1 class="">Loading...</h1>
+				</div>
 			{:else}
 				<div class="grid h-full min-h-96 grid-cols-4">
 					<div class="col-span-1 h-full">
@@ -253,6 +288,12 @@
 </main>
 
 <style>
+	@import url('https://fonts.googleapis.com/css2?family=Anton+SC&display=swap');
+	.anton {
+		font-family: 'Anton SC', serif;
+		font-weight: 400;
+		font-style: normal;
+	}
 	.monaco {
 		background-color: #1e1e1e;
 	}
