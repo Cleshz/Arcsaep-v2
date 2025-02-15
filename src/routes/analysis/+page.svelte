@@ -170,6 +170,7 @@
         leaderboard = fullLeaderboard.filter(user => user.batch === Batch);
       }
     }
+
     //master pranav's code ask permission to change.
     let sectionRef: HTMLElement | null = null;
     function scrollToSection() {
@@ -188,11 +189,14 @@ let testCases = Array.from({ length: 6 }, () => ({ input: "", output: "" }));
 async function submitQuestion() {
   try {
     // Convert test cases into the required structure
-    const formattedTestCases = testCases.map((tc, index) => ({
-      case: (index + 1).toString(), // Convert index to string
-      in: tc.input, // Store input value
-      out: tc.output // Store expected output
-    }));
+    const formattedTestCases = testCases
+  .filter(tc => tc.input.trim() !== "" && tc.output.trim() !== "") // Remove empty test cases
+  .map((tc, index) => ({
+    case: (index + 1).toString(), // Convert index to string
+    in: tc.input, // Store input value
+    out: tc.output // Store expected output
+  }));
+
 
     // ✅ Log the data before sending
     console.log("Submitting data:", {
@@ -225,8 +229,20 @@ async function submitQuestion() {
       alert("An unknown error occurred");
     }
   }
-
 }
+
+  let records: any[] = [];
+
+  // Fetch records on component mount
+  onMount(async () => {
+    try {
+      const result = await pb.collection('questions').getFullList(); // Fetch all records
+      records = result; // Store the records
+    } catch (err) {
+      console.error("Error fetching records:", err);
+    }
+  });
+
 
 
   </script>
@@ -335,7 +351,7 @@ async function submitQuestion() {
     
         <!-- Right Content (Table) -->
         <div class=" flex-1 p-4 overflow-auto relative">
-          <table class="border-none  w-full mt-10">
+          <table class="border-none  w-full mt-7">
             <thead>
               <tr class="bg-gray-200">
                 <th class="border border-gray-400 px-4 py-2">Test</th>
@@ -355,20 +371,56 @@ async function submitQuestion() {
                 <td class="border-none px-4 py-2">
                   <input type="text" class="w-full p-2 border rounded-md border-gray-600 bg-gray-950 text-white" placeholder="Output" bind:value={testCases[index].output}>
                 </td>
-              </tr>
-              
+              </tr>              
               {/each}
-            </tbody>
-        
+            </tbody>        
           </table>
+<!-- 
           <div class="bg-yellow-600 ">
             <h1 class="font-bold text-red-600">
               Disclaimer this Page is not finished
             </h1>
+          </div> -->
+
+          <!-- Displaying the records -->
+          <!-- Wrapper with fixed height and scrollable content -->
+          <div class="p-4 mt-5 bg-gray-100 rounded-lg shadow-md h-80 overflow-auto">
+            <h2 class="text-xl font-bold mb-4">All Questions</h2>
+
+            {#if records.length > 0}
+              <div class="space-y-4">
+                {#each records as record}
+                  <div class="p-4 bg-white rounded-lg shadow-md">
+                    <h3 class="text-lg font-semibold">{record.name}</h3>
+                    <p class="text-gray-700">{record.problem}</p>
+
+                    <div class="flex justify-between">
+                      <h4 class="font-semibold mt-2">Test Cases:</h4>
+                      <button class="bg-lime-600 p-2 border rounded right-1">Update</button>
+                    </div>
+                    
+                    <ul class="list-disc pl-5 text-gray-600">
+                      {#each record.testCase as testCase}
+                        <li>
+                          <strong>Input:</strong> {testCase.in} &nbsp;
+                          <strong>Output:</strong> {testCase.out}
+                        </li>
+                      {/each}
+                    </ul>
+                  </div>
+                {/each}
+              </div>
+            {:else}
+              <p class="text-gray-500">No questions found.</p>
+            {/if}
           </div>
-          <button class="bg-green-500 text-white text-xl px-6 py-3 bottom-10 right-12 absolute rounded-lg" on:click={submitQuestion}>
-            Submit
-          </button>
+
+          <div class="flex justify-end mt-1">
+            <button class="bg-green-500 text-white mr-2 text-xl px-6 py-3 rounded-lg" on:click={submitQuestion}>
+              Submit
+            </button>
+          </div>
+          
           
         </div>
       </div>
