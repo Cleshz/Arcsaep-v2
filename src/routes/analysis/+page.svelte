@@ -375,17 +375,16 @@ async function submitQuestion() {
               {/each}
             </tbody>        
           </table>
-<!-- 
-          <div class="bg-yellow-600 ">
-            <h1 class="font-bold text-red-600">
-              Disclaimer this Page is not finished
-            </h1>
-          </div> -->
+
+          <div class="mt-5 ml-2">
+            <h2 class="text-xl font-bold mb-4 text-white">All Questions</h2>
+          </div>
 
           <!-- Displaying the records -->
           <!-- Wrapper with fixed height and scrollable content -->
-          <div class="p-4 mt-5 bg-gray-100 rounded-lg shadow-md h-80 overflow-auto">
-            <h2 class="text-xl font-bold mb-4">All Questions</h2>
+          
+          
+          <div class=" bg-gray-100 rounded-lg shadow-md h-80 overflow-auto">            
 
             {#if records.length > 0}
               <div class="space-y-4">
