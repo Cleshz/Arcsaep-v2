@@ -1,5 +1,5 @@
 export const code = `
-
-print("hello world")
+a,b = input().split()
+print(int(a)+int(b))
 
 `;
