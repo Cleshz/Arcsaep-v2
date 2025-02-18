@@ -111,9 +111,9 @@ async function submitQuestion() {
         placeholder="Output"
         bind:value={questionName}>
 
-      <h6 class="text-white font-bold mt-2">Question</h6>
+      <h6 class="text-white font-bold ">Question</h6>
       <textarea
-        class="w-full h-5/6 mt-2 p-4 border border-gray-300 rounded-lg shadow-sm 
+        class="w-full h-4/5 mt-2 p-4 border border-gray-300 rounded-lg shadow-sm 
                focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 
                resize-none bg-gray-950 text-white"
         placeholder="Write your Question..."
