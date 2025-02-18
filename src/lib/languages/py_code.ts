@@ -1,5 +1,4 @@
 export const code = `
-
-print("hello world")
+print("Hello World!")
 
 `;

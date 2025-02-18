@@ -1,9 +1,9 @@
 <script lang="ts">
-	// @ts-nocheck 
+	// @ts-nocheck
 	import FaPlay from 'svelte-icons/fa/FaPlay.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import * as monaco from 'monaco-editor';
-	import { pb } from '$lib/pocketbase';
+	import { currentUser, pb } from '$lib/pocketbase';
 	import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
 	import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
 	import cssWorker from 'monaco-editor/esm/vs/language/css/css.worker?worker';
@@ -17,6 +17,10 @@
 	import Output from '../Output.svelte';
 	import QuestionLoader from '$lib/Loaders/QuestionLoader.svelte';
 	import CodeRunLoader from '$lib/Loaders/CodeRunLoader.svelte';
+	import SubmissionSuccess from '$lib/Modal/SubmissionSuccess.svelte';
+	import { fade } from 'svelte/transition';
+	import { Modals, closeModal } from 'svelte-modals';
+	import { openModal } from 'svelte-modals';
 
 	export let data;
 	let OutputResult: string;
@@ -24,19 +28,16 @@
 	let currentTest: number = 0;
 	let question: string;
 	let questionName: string;
+	let success: number = 0;
+	let difficulty: number = 0;
+	const baseValue: number = 250;
+	let submitButtonToggled: boolean = false;
 
 	let editorElement: HTMLDivElement;
 	let editor: monaco.editor.IStandaloneCodeEditor;
 	let model: monaco.editor.ITextModel;
 
-	let testCases: any[] = [
-		// { label: 'Test Case 1', fail: true },
-		// { label: 'Test Case 2', fail: false },
-		// { label: 'Test Case 3', fail: false },
-		// { label: 'Test Case 4', fail: false },
-		// { label: 'Test Case 5', fail: false },
-		// { label: 'Test Case 6', fail: false }
-	];
+	let testCases: any[] = [];
 
 	function handleChange(event: any) {
 		const { value } = event.target;
@@ -58,11 +59,11 @@
 
 	async function getQuestion() {
 		const record = await pb.collection('questions').getOne(data.question);
-		// console.log(record);
 		questionName = record.name;
 		question = record.problem;
 		testCases = record.testCase;
-		// console.log(testCases)
+		difficulty = record.difficulty;
+		console.log(difficulty);
 	}
 
 	onMount(async () => {
@@ -90,18 +91,18 @@
 			automaticLayout: true,
 			contextmenu: false,
 			theme: 'vs-dark',
-			fontSize: 18,
+			fontSize: 18
 		});
 
-			// Disable pasting using key event detection
-			editor.onKeyDown((event) => {
-				const { keyCode, ctrlKey, metaKey } = event;
-				// Check for common paste shortcuts (Ctrl+V / Cmd+V)
-				if ((keyCode === 33 || keyCode === 52) && (metaKey || ctrlKey)) {
-					event.preventDefault();
-					console.log("Pasting is disabled");
-				}
-			});
+		// Disable pasting using key event detection
+		editor.onKeyDown((event) => {
+			const { keyCode, ctrlKey, metaKey } = event;
+			// Check for common paste shortcuts (Ctrl+V / Cmd+V)
+			if ((keyCode === 33 || keyCode === 52) && (metaKey || ctrlKey)) {
+				event.preventDefault();
+				console.log('Pasting is disabled');
+			}
+		});
 
 		loadCode(pyCode, 'python', 71);
 		getQuestion();
@@ -113,6 +114,7 @@
 	});
 
 	async function runBatch(submissions: any) {
+		success = 0;
 		OutputResult = 'wait';
 		const url =
 			'https://judge.arcsaep.site/submissions/batch?base64_encoded=true&wait=false&fields=*';
@@ -131,36 +133,35 @@
 				}))
 			})
 		};
+
 		try {
 			const response = await fetch(url, options);
 			const result = await response.json();
-			// console.log(result);
-			let tokens = [];
-			result.forEach((element) => {
-				tokens.push(element.token);
-			});
-			// console.log(tokens);
-			let statusCode = 1;
+
+			let tokens = result.map((element) => element.token);
+
+			let allDone = false;
 			let submissionResult;
-			while (statusCode == 1 || statusCode == 2) {
+
+			while (!allDone) {
 				try {
 					submissionResult = await getOutput(tokens);
-					statusCode = submissionResult.submissions['0'].status.id;
-				} catch (error) {}
+					allDone = submissionResult.submissions.every(
+						(sub) => sub.status.id !== 1 && sub.status.id !== 2
+					);
+				} catch (error) {
+					console.error('Error fetching output:', error);
+				}
 			}
-			// console.log(submissionResult.submissions);
+
 			if (submissionResult) {
 				let k = 0;
 				submissionResult.submissions.forEach((element) => {
-					if (element.status.id == 3) {
-						testCases[k]['fail'] = false;
-					} else {
-						testCases[k]['fail'] = true;
-					}
+					console.log(element);
+					testCases[k]['fail'] = element.status.id !== 3;
+
 					if (element.stdout != null) {
 						OutputResult = atob(element.stdout);
-
-						// console.log(OutputResult);
 					} else {
 						OutputResult = atob(element.compile_output || element.stderr);
 					}
@@ -168,12 +169,12 @@
 					k += 1;
 				});
 			}
-			let success=0
-			testCases.forEach(testCase => {
-				if(testCase.fail==false){
-					success+=1
+
+			testCases.forEach((testCase) => {
+				if (!testCase.fail) {
+					success += 1;
 				}
-				console.log(success)
+				console.log(success);
 			});
 		} catch (error) {
 			console.error(error);
@@ -210,7 +211,36 @@
 		}
 	}
 
+	async function submitOutput() {
+		if (success == 6) {
+			submitButtonToggled = true;
+			const userData = {
+				user: $currentUser.id,
+				attempted: data.question
+			};
+			console.log(userData);
 
+			// const record = await pb.collection('history').create(userData);
+			const record = await pb.collection('data').getFirstListItem(`user = "${$currentUser.id}"`);
+			let score = record['score'];
+			let token = record['token'];
+			let dataId = record.id;
+			console.log(dataId);
+
+			const newData = {
+				user: $currentUser.id,
+				score: score + difficulty * baseValue,
+				token: token + (difficulty * baseValue) / 25
+			};
+
+			const newrecord = await pb.collection('data').update(dataId, newData);
+			console.log('Score Updated Successfully!');
+			openModal(SubmissionSuccess, {
+				title: 'Submission Successful!',
+				message: 'Your answer has been submitted successfully.'
+			});
+		}
+	}
 </script>
 
 <h1 class="absolute left-1/2 top-3 text-4xl font-bold text-white">IDE</h1>
@@ -238,24 +268,27 @@
 				<QuestionLoader />
 			</div>
 		{:else}
-			<div class="flex flex-col h-full w-full ">
+			<div class="flex h-full w-full flex-col">
 				<h1 class="font-bold text-red-500">Question: {questionName}</h1>
 				<h1 class="mt-4 h-full overflow-auto whitespace-pre-wrap text-sm">{question}</h1>
 			</div>
 		{/if}
 	</div>
 	<div class=" top-16 h-full w-full overflow-auto rounded-xl">
-		<div class="monaco h-4/5 w-full rounded-xl p-5" >
-			<div class="h-full flex-grow rounded-2xl" bind:this={editorElement} on:paste={preventPaste} ></div>
-		
+		<div class="monaco h-4/5 w-full rounded-xl p-5">
+			<div
+				class="h-full flex-grow rounded-2xl"
+				bind:this={editorElement}
+				on:paste={preventPaste}
+			></div>
 		</div>
 		<div class="monaco col-span-2 mt-3 h-max w-full overflow-y-scroll rounded-xl p-5">
 			<h1>Test Cases</h1>
 			{#if !OutputResult}
-			<h1 class="anton my-10 mt-4 items-center text-center text-2xl text-red-500">
-				Run Program to Test
-			</h1>
-				{:else if OutputResult == 'wait'}
+				<h1 class="anton my-10 mt-4 items-center text-center text-2xl text-red-500">
+					Run Program to Test
+				</h1>
+			{:else if OutputResult == 'wait'}
 				<div class="my-10 -mt-10 flex h-full w-full flex-col items-center justify-center">
 					<CodeRunLoader />
 					<h1 class="">Loading...</h1>
@@ -282,10 +315,17 @@
 						output={testCases[currentTest].userOut}
 					/>
 				</div>
+				{#if !submitButtonToggled}
+					<button
+						class={`my-2 h-16 w-full rounded-xl font-bold text-white ${success == 6 ? 'bg-green-600 hover:bg-green-500' : 'hidden'} `}
+						on:click={submitOutput}>Submit</button
+					>
+				{/if}
 			{/if}
 		</div>
 	</div>
 </main>
+<Modals></Modals>
 
 <style>
 	@import url('https://fonts.googleapis.com/css2?family=Anton+SC&display=swap');
@@ -303,7 +343,7 @@
 	.testFail {
 		@apply my-1 h-16 w-full rounded-xl border border-red-500 font-bold text-white hover:bg-red-500;
 	}
-	body{
+	body {
 		scrollbar-width: 40px;
 	}
 </style>

@@ -34,7 +34,7 @@
 		if (value === 'java') loadCode(javaCode, 'java', 62);
 		if (value === 'c') loadCode(cCode, 'c', 50);
 		if (value === 'py') loadCode(pyCode, 'python', 71);
-		if (value === 'c#') loadCode(cSCode, 'c#', 51);
+		if (value === 'c#') loadCode(cSCode, 'csharp', 51);
 	}
 
 	function loadCode(code: string, language: string, id: number) {
