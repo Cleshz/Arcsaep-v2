@@ -1,43 +1,43 @@
 
 <script lang="ts">
-    let sectionRef: HTMLElement | null = null;
+  import { pb } from "$lib/pocketbase";
+  import { onMount } from "svelte";
+
+
+  let sectionRef: HTMLElement | null = null;
     function scrollToSection() {
-    sectionRef?.scrollIntoView({ behavior: 'smooth' });
+      sectionRef?.scrollIntoView({ behavior: 'smooth' });
     }
 
+let questionName: string = "";
+let questionText: string = "";
 
+let testCases = Array.from({ length: 6 }, () => ({ input: "", output: "" }));
 
-
-
-    let questionName: string = "";
-    let questionText: string = "";
-
-    let testCases = Array.from({ length: 6 }, () => ({ input: "", output: "" }));
-
-    async function submitQuestion() {
-    try {
+async function submitQuestion() {
+  try {
     // Convert test cases into the required structure
     const formattedTestCases = testCases
-    .filter(tc => tc.input.trim() !== "" && tc.output.trim() !== "") // Remove empty test cases
-    .map((tc, index) => ({
+  .filter(tc => tc.input.trim() !== "" && tc.output.trim() !== "") // Remove empty test cases
+  .map((tc, index) => ({
     case: (index + 1).toString(), // Convert index to string
     in: tc.input, // Store input value
     out: tc.output // Store expected output
-    }));
+  }));
 
 
     // ✅ Log the data before sending
     console.log("Submitting data:", {
-    name: questionName,
-    problem: questionText,
-    testCase: formattedTestCases
+      name: questionName,
+      problem: questionText,
+      testCase: formattedTestCases
     });
 
     // ✅ Ensure testCase is stored as an array
     const record = await pb.collection("questions").create({
-    name: questionName,
-    problem: questionText,
-    testCase: formattedTestCases // ✅ Should be stored as an array
+      name: questionName,
+      problem: questionText,
+      testCase: formattedTestCases // ✅ Should be stored as an array
     });
 
     console.log("Successfully added:", record);
@@ -48,29 +48,28 @@
     questionText = "";
     testCases = Array.from({ length: 6 }, () => ({ input: "", output: "" }));
 
-    } catch (err: unknown) {
+  } catch (err: unknown) {
     console.error("Error submitting question:", err);
-
+    
     if (err instanceof Error) {
-    alert("Error submitting question: " + err.message);
+      alert("Error submitting question: " + err.message);
     } else {
-    alert("An unknown error occurred");
+      alert("An unknown error occurred");
     }
-    }
-    }
+  }
+}
 
-    let records: any[] = [];
+  let records: any[] = [];
 
-    // Fetch records on component mount
-    onMount(async () => {
+  // Fetch records on component mount
+  onMount(async () => {
     try {
-    const result = await pb.collection('questions').getFullList(); // Fetch all records
-    records = result; // Store the records
+      const result = await pb.collection('questions').getFullList(); // Fetch all records
+      records = result; // Store the records
     } catch (err) {
-    console.error("Error fetching records:", err);
+      console.error("Error fetching records:", err);
     }
-    });
-
+  });
 </script>
 
 <div class="bg-black  h-screen flex relative">
