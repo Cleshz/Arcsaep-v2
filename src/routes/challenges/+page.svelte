@@ -31,25 +31,31 @@
 	}
   
 	async function getContest() {
-	  const records = await pb.collection("contestPool").getFullList({
+	  const records = await pb.collection("questions").getFullList({
 		sort: "-created",
+
 	  });
   
-  
 	  records.forEach((element) => {
-		const rec1 = element.easy;
-		const rec2 = element.normal;
-		const rec3 = element.hard;
-		const rec4 = element.difficult;
-		urlListE.push(rec1);
-		urlListN.push(rec2);
-		urlListH.push(rec3);
-		urlListD.push(rec4);
+		if(element.difficulty == "easy"){
+			urlListE.push(element.id)
+		}
+		if(element.difficulty == "medium"){
+			urlListN.push(element.id)
+		}
+		if(element.difficulty == "hard"){
+			urlListH.push(element.id)
+		}
+		if(element.difficulty == "difficult"){
+			urlListD.push(element.id)
+		}
 	  });
 	  urlEasy = getRandomString(urlListE);
 	  urlNormal = getRandomString(urlListN);
 	  urlHard = getRandomString(urlListH);
 	  urlDifficult = getRandomString(urlListD);
+
+	  console.log(urlEasy)
 	}
   
 	onMount(async () => {
@@ -92,7 +98,7 @@
   <div class="p-5 grid grid-cols-4 gap-0 content-end mr-5">
 	<Button
 	  id="easy"
-	  on:click={() => (window.open("https://www.hackerrank.com/contests/"+urlEasy, "_blank"),count++)}
+	  on:click={() => (window.open("/editor/"+urlEasy),count++)}
 	  on:mouseenter={() => (
 		(link = "\\assets\\Difficulty\\easy.jpg"), (info = "Score:250")
 	  )}
@@ -101,7 +107,7 @@
 	</Button>
 	<Button
 	  id="normal"
-	  on:click={() => window.open("https://www.hackerrank.com/contests/"+urlNormal, "_blank")}
+	  on:click={() => window.open("/editor/"+urlNormal, "_blank")}
 	  on:mouseenter={() => (
 		(link = "\\assets\\Difficulty\\normal.jpg"),
 		(info = "Score:500")
@@ -111,7 +117,7 @@
 	</Button>
 	<Button
 	  id="hard"
-	  on:click={() => window.open("https://www.hackerrank.com/contests/"+urlHard, "_blank")}
+	  on:click={() => window.open("/editor/"+urlHard, "_blank")}
 	  on:mouseenter={() => (
 		(link = "\\assets\\Difficulty\\hard.jpg"), (info = "Score:750")
 	  )}
@@ -120,7 +126,7 @@
 	</Button>
 	<Button
 	  id="difficult"
-	  on:click={() => window.open("https://www.hackerrank.com/contests/"+urlDifficult, "_blank")}
+	  on:click={() => window.open("/editor/"+urlDifficult, "_blank")}
 	  on:mouseenter={() => (
 		(link = "\\assets\\Difficulty\\difficult.jpg"),
 		(info = "Score:1000")

@@ -62,7 +62,10 @@
 		questionName = record.name;
 		question = record.problem;
 		testCases = record.testCase;
-		difficulty = record.difficulty;
+		difficulty = record.difficulty === "easy" ? 1 :
+            record.difficulty === "medium" ? 2 :
+            record.difficulty === "hard" ? 3 :
+            record.difficulty === "difficulty" ? 4 : difficulty;
 		console.log(difficulty);
 	}
 
@@ -242,7 +245,7 @@
 		}
 	}
 </script>
-
+<div class="">
 <h1 class="absolute left-1/2 top-3 text-4xl font-bold text-white">IDE</h1>
 <div class="fixed inset-3 flex h-10 justify-end text-xl">
 	<select
@@ -325,6 +328,7 @@
 		</div>
 	</div>
 </main>
+</div>
 <Modals></Modals>
 
 <style>
