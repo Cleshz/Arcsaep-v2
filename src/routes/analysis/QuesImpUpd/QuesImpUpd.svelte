@@ -12,6 +12,7 @@
 let questionName: string = "";
 let questionText: string = "";
 
+
 let testCases = Array.from({ length: 6 }, () => ({ input: "", output: "" }));
 
 async function submitQuestion() {
@@ -37,7 +38,13 @@ async function submitQuestion() {
     const record = await pb.collection("questions").create({
       name: questionName,
       problem: questionText,
-      testCase: formattedTestCases // ✅ Should be stored as an array
+      testCase: formattedTestCases, // ✅ Should be stored as an array
+      difficulty: selectedDifficulty === "1" ? "easy" :
+                  selectedDifficulty === "2" ? "medium" :
+                  selectedDifficulty === "3" ? "hard" : 
+                  selectedDifficulty === "4" ? "difficult" : "unknown"
+                  
+
     });
 
     console.log("Successfully added:", record);
@@ -70,11 +77,32 @@ async function submitQuestion() {
       console.error("Error fetching records:", err);
     }
   });
+
+  let selectedDifficulty = "2"; // Default selection
+
+    const difficulties = [
+        { label: "Easy", value: "1" },
+        { label: "Normal", value: "2" },
+        { label: "Hard", value: "3" },
+        { label: "Difficult", value: "4" }
+    ];
+
+  
 </script>
+
+
 
 <div class="bg-black  h-screen flex relative">
     <!-- Left Sidebar (Textarea) -->
     <div class="h-full w-1/3 p-4 border-r-2 border-white">
+
+      <h6 class="text-white font-bold">Select Difficulty</h6>
+      <select bind:value={selectedDifficulty} class="w-full h-9 text-white bg-gray-950 border rounded-md border-gray-600">
+        {#each difficulties as { label, value }}
+            <option value={value}>{label}</option>
+        {/each}
+    </select>
+    
       <h6 class="text-white font-bold">Question Name</h6>
       
       <input 
@@ -124,6 +152,9 @@ async function submitQuestion() {
       <div class="mt-5 ml-2">
         <h2 class="text-xl font-bold mb-4 text-white">All Questions</h2>
       </div>
+
+
+
 
       <!-- Displaying the records -->
       <!-- Wrapper with fixed height and scrollable content -->
