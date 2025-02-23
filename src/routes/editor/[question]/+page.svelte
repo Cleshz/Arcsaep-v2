@@ -41,6 +41,9 @@
 
 	let testCases: any[] = [];
 
+	let showDialog = false;
+	let isNavigatingAway = false;
+
 	function handleChange(event: any) {
 		const { value } = event.target;
 		if (value === 'js') loadCode(jsCode, 'javascript', 63);
@@ -112,12 +115,51 @@
 
 		loadCode(pyCode, 'python', 71);
 		getQuestion();
+
+		// Clear reload flag on initial load (not on reload)
+    if (!performance.navigation || performance.navigation.type !== performance.navigation.TYPE_RELOAD) {
+      sessionStorage.removeItem('reloadTriggered');
+    }
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (isNavigatingAway) return; // Skip alert on navigation away
+
+      event.preventDefault();
+      event.returnValue = ''; // Trigger browser reload alert
+      sessionStorage.setItem('reloadTriggered', 'true');
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    // Show dialog only on reload, not after a redirect or regular navigation
+    if (sessionStorage.getItem('reloadTriggered') === 'true' && performance.navigation.type === performance.navigation.TYPE_RELOAD) {
+      sessionStorage.removeItem('reloadTriggered');
+      showDialog = true;
+    }
+
+    onDestroy(() => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    });
+	
+
 	});
 
 	onDestroy(() => {
 		monaco?.editor.getModels().forEach((model) => model.dispose());
 		editor?.dispose();
 	});
+
+	function confirmNavigation() {
+    showDialog = false;
+	sessionStorage.removeItem('reloadTriggered');
+	isNavigatingAway = true;
+    window.location.href = '/challenges'; // Change this to your desired URL
+	
+  }
+
+  function cancelNavigation() {
+    showDialog = false;
+  }
 
 	async function runBatch(submissions: any) {
 		success = 0;
@@ -274,7 +316,21 @@
 		><FaPlay /></button
 	>
 </div>
-
+{#if showDialog}
+  <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white p-6 rounded-lg shadow-lg max-w-md w-full">
+      <h2 class="text-xl font-semibold mb-4">Confirm Navigation</h2>
+      <p class="mb-6">Your data will be lost. Do you want to continue?</p>
+      <div class="flex justify-end space-x-4">
+        <button 
+          on:click={confirmNavigation} 
+          class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">
+          OK
+        </button>
+      </div>
+    </div>
+  </div>
+{/if}
 <main class="mr-3 grid h-screen grid-cols-[1fr_3fr] gap-3 pb-3 pt-16 text-white">
 	<div class="monaco top-16 h-full w-full rounded-xl p-5">
 		{#if !questionName}

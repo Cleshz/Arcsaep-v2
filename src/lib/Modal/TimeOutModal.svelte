@@ -28,7 +28,7 @@
         class="mt-20 min-w-80 rounded-3xl p-4 contents shadow-2xl shadow-black"
       >
         {#if visible}
-          <div class="w-20 mx-auto text-green-600" transition:scale>
+          <div class="w-20 mx-auto text-red-600" transition:scale>
             <MdTimerOff />
           </div>
           {:else}
