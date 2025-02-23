@@ -14,6 +14,7 @@
 	import { code as pyCode } from '$lib/languages/py_code';
 	import { code as javaCode } from '$lib/languages/java_code';
 	import { code as cCode } from '$lib/languages/c_code';
+	import { code as cSCode } from '$lib/languages/cS_code'
 	import Output from '../Output.svelte';
 	import QuestionLoader from '$lib/Loaders/QuestionLoader.svelte';
 	import CodeRunLoader from '$lib/Loaders/CodeRunLoader.svelte';
@@ -46,6 +47,7 @@
 		if (value === 'java') loadCode(javaCode, 'java', 62);
 		if (value === 'c') loadCode(cCode, 'c', 50);
 		if (value === 'py') loadCode(pyCode, 'python', 71);
+		if (value === 'c#') loadCode(cSCode, 'csharp', 51);
 	}
 
 	function loadCode(code: string, language: string, id: number) {
@@ -264,6 +266,7 @@
 		<option value="js">JavaScript</option>
 		<option value="java">Java</option>
 		<option value="c">C</option>
+		<option value="c#">C#</option>
 	</select>
 	<button
 		on:click={runCode}
