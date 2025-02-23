@@ -21,6 +21,7 @@
 	import { fade } from 'svelte/transition';
 	import { Modals, closeModal } from 'svelte-modals';
 	import { openModal } from 'svelte-modals';
+	import Timer from '../timer.svelte';
 
 	export let data;
 	let OutputResult: string;
@@ -223,7 +224,7 @@
 			};
 			console.log(userData);
 
-			// const record = await pb.collection('history').create(userData);
+			await pb.collection('history').create(userData);
 			const record = await pb.collection('data').getFirstListItem(`user = "${$currentUser.id}"`);
 			let score = record['score'];
 			let token = record['token'];
@@ -246,7 +247,14 @@
 	}
 </script>
 <div class="">
+	{#if difficulty!=0}
+	<div class="absolute p-2 right-64 mr-4">
+		<Timer countdownTime={difficulty*60}/>
+	</div>
+	{/if}
 <h1 class="absolute left-1/2 top-3 text-4xl font-bold text-white">IDE</h1>
+
+
 <div class="fixed inset-3 flex h-10 justify-end text-xl">
 	<select
 		class="monaco mr-10 rounded-md border-none px-5 text-lg text-white"
