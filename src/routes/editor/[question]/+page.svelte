@@ -14,6 +14,7 @@
 	import { code as pyCode } from '$lib/languages/py_code';
 	import { code as javaCode } from '$lib/languages/java_code';
 	import { code as cCode } from '$lib/languages/c_code';
+	import { code as cSCode } from '$lib/languages/cS_code'
 	import Output from '../Output.svelte';
 	import QuestionLoader from '$lib/Loaders/QuestionLoader.svelte';
 	import CodeRunLoader from '$lib/Loaders/CodeRunLoader.svelte';
@@ -21,6 +22,9 @@
 	import { fade } from 'svelte/transition';
 	import { Modals, closeModal } from 'svelte-modals';
 	import { openModal } from 'svelte-modals';
+	import Timer from '../timer.svelte';
+
+	//lmaoxD
 
 	export let data;
 	let OutputResult: string;
@@ -39,12 +43,16 @@
 
 	let testCases: any[] = [];
 
+	let showDialog = false;
+	let isNavigatingAway = false;
+
 	function handleChange(event: any) {
 		const { value } = event.target;
 		if (value === 'js') loadCode(jsCode, 'javascript', 63);
 		if (value === 'java') loadCode(javaCode, 'java', 62);
 		if (value === 'c') loadCode(cCode, 'c', 50);
 		if (value === 'py') loadCode(pyCode, 'python', 71);
+		if (value === 'c#') loadCode(cSCode, 'csharp', 51);
 	}
 
 	function loadCode(code: string, language: string, id: number) {
@@ -62,7 +70,10 @@
 		questionName = record.name;
 		question = record.problem;
 		testCases = record.testCase;
-		difficulty = record.difficulty;
+		difficulty = record.difficulty === "easy" ? 1 :
+            record.difficulty === "medium" ? 2 :
+            record.difficulty === "hard" ? 3 :
+            record.difficulty === "difficulty" ? 4 : difficulty;
 		console.log(difficulty);
 	}
 
@@ -106,12 +117,51 @@
 
 		loadCode(pyCode, 'python', 71);
 		getQuestion();
+
+		// Clear reload flag on initial load (not on reload)
+    if (!performance.navigation || performance.navigation.type !== performance.navigation.TYPE_RELOAD) {
+      sessionStorage.removeItem('reloadTriggered');
+    }
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (isNavigatingAway) return; // Skip alert on navigation away
+
+      event.preventDefault();
+      event.returnValue = ''; // Trigger browser reload alert
+      sessionStorage.setItem('reloadTriggered', 'true');
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    // Show dialog only on reload, not after a redirect or regular navigation
+    if (sessionStorage.getItem('reloadTriggered') === 'true' && performance.navigation.type === performance.navigation.TYPE_RELOAD) {
+      sessionStorage.removeItem('reloadTriggered');
+      showDialog = true;
+    }
+
+    onDestroy(() => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    });
+	
+
 	});
 
 	onDestroy(() => {
 		monaco?.editor.getModels().forEach((model) => model.dispose());
 		editor?.dispose();
 	});
+
+	function confirmNavigation() {
+    showDialog = false;
+	sessionStorage.removeItem('reloadTriggered');
+	isNavigatingAway = true;
+    window.location.href = '/challenges'; // Change this to your desired URL
+	
+  }
+
+  function cancelNavigation() {
+    showDialog = false;
+  }
 
 	async function runBatch(submissions: any) {
 		success = 0;
@@ -220,7 +270,7 @@
 			};
 			console.log(userData);
 
-			// const record = await pb.collection('history').create(userData);
+			await pb.collection('history').create(userData);
 			const record = await pb.collection('data').getFirstListItem(`user = "${$currentUser.id}"`);
 			let score = record['score'];
 			let token = record['token'];
@@ -242,8 +292,15 @@
 		}
 	}
 </script>
-
+<div class="">
+	{#if difficulty!=0}
+	<div class="absolute p-2 right-64 mr-4">
+		<Timer countdownTime={difficulty*60}/>
+	</div>
+	{/if}
 <h1 class="absolute left-1/2 top-3 text-4xl font-bold text-white">IDE</h1>
+
+
 <div class="fixed inset-3 flex h-10 justify-end text-xl">
 	<select
 		class="monaco mr-10 rounded-md border-none px-5 text-lg text-white"
@@ -253,6 +310,7 @@
 		<option value="js">JavaScript</option>
 		<option value="java">Java</option>
 		<option value="c">C</option>
+		<option value="c#">C#</option>
 	</select>
 	<button
 		on:click={runCode}
@@ -260,7 +318,21 @@
 		><FaPlay /></button
 	>
 </div>
-
+{#if showDialog}
+  <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white p-6 rounded-lg shadow-lg max-w-md w-full">
+      <h2 class="text-xl font-semibold mb-4">Confirm Navigation</h2>
+      <p class="mb-6">Your data will be lost. Do you want to continue?</p>
+      <div class="flex justify-end space-x-4">
+        <button 
+          on:click={confirmNavigation} 
+          class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">
+          OK
+        </button>
+      </div>
+    </div>
+  </div>
+{/if}
 <main class="mr-3 grid h-screen grid-cols-[1fr_3fr] gap-3 pb-3 pt-16 text-white">
 	<div class="monaco top-16 h-full w-full rounded-xl p-5">
 		{#if !questionName}
@@ -325,6 +397,7 @@
 		</div>
 	</div>
 </main>
+</div>
 <Modals></Modals>
 
 <style>

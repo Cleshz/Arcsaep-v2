@@ -1,43 +1,50 @@
 
 <script lang="ts">
-    let sectionRef: HTMLElement | null = null;
+  import { pb } from "$lib/pocketbase";
+  import { onMount } from "svelte";
+
+
+  let sectionRef: HTMLElement | null = null;
     function scrollToSection() {
-    sectionRef?.scrollIntoView({ behavior: 'smooth' });
+      sectionRef?.scrollIntoView({ behavior: 'smooth' });
     }
 
+let questionName: string = "";
+let questionText: string = "";
 
 
+let testCases = Array.from({ length: 6 }, () => ({ input: "", output: "" }));
 
-
-    let questionName: string = "";
-    let questionText: string = "";
-
-    let testCases = Array.from({ length: 6 }, () => ({ input: "", output: "" }));
-
-    async function submitQuestion() {
-    try {
+async function submitQuestion() {
+  try {
     // Convert test cases into the required structure
     const formattedTestCases = testCases
-    .filter(tc => tc.input.trim() !== "" && tc.output.trim() !== "") // Remove empty test cases
-    .map((tc, index) => ({
+  .filter(tc => tc.input.trim() !== "" && tc.output.trim() !== "") // Remove empty test cases
+  .map((tc, index) => ({
     case: (index + 1).toString(), // Convert index to string
     in: tc.input, // Store input value
     out: tc.output // Store expected output
-    }));
+  }));
 
 
     // ✅ Log the data before sending
     console.log("Submitting data:", {
-    name: questionName,
-    problem: questionText,
-    testCase: formattedTestCases
+      name: questionName,
+      problem: questionText,
+      testCase: formattedTestCases
     });
 
     // ✅ Ensure testCase is stored as an array
     const record = await pb.collection("questions").create({
-    name: questionName,
-    problem: questionText,
-    testCase: formattedTestCases // ✅ Should be stored as an array
+      name: questionName,
+      problem: questionText,
+      testCase: formattedTestCases, // ✅ Should be stored as an array
+      difficulty: selectedDifficulty === "1" ? "easy" :
+                  selectedDifficulty === "2" ? "medium" :
+                  selectedDifficulty === "3" ? "hard" : 
+                  selectedDifficulty === "4" ? "difficult" : "unknown"
+                  
+
     });
 
     console.log("Successfully added:", record);
@@ -48,34 +55,54 @@
     questionText = "";
     testCases = Array.from({ length: 6 }, () => ({ input: "", output: "" }));
 
-    } catch (err: unknown) {
+  } catch (err: unknown) {
     console.error("Error submitting question:", err);
-
+    
     if (err instanceof Error) {
-    alert("Error submitting question: " + err.message);
+      alert("Error submitting question: " + err.message);
     } else {
-    alert("An unknown error occurred");
+      alert("An unknown error occurred");
     }
-    }
-    }
+  }
+}
 
-    let records: any[] = [];
+  let records: any[] = [];
 
-    // Fetch records on component mount
-    onMount(async () => {
+  // Fetch records on component mount
+  onMount(async () => {
     try {
-    const result = await pb.collection('questions').getFullList(); // Fetch all records
-    records = result; // Store the records
+      const result = await pb.collection('questions').getFullList(); // Fetch all records
+      records = result; // Store the records
     } catch (err) {
-    console.error("Error fetching records:", err);
+      console.error("Error fetching records:", err);
     }
-    });
+  });
 
+  let selectedDifficulty = "2"; // Default selection
+
+    const difficulties = [
+        { label: "Easy", value: "1" },
+        { label: "Normal", value: "2" },
+        { label: "Hard", value: "3" },
+        { label: "Difficult", value: "4" }
+    ];
+
+  
 </script>
+
+
 
 <div class="bg-black  h-screen flex relative">
     <!-- Left Sidebar (Textarea) -->
     <div class="h-full w-1/3 p-4 border-r-2 border-white">
+
+      <h6 class="text-white font-bold">Select Difficulty</h6>
+      <select bind:value={selectedDifficulty} class="w-full h-9 text-white bg-gray-950 border rounded-md border-gray-600">
+        {#each difficulties as { label, value }}
+            <option value={value}>{label}</option>
+        {/each}
+    </select>
+    
       <h6 class="text-white font-bold">Question Name</h6>
       
       <input 
@@ -84,9 +111,9 @@
         placeholder="Output"
         bind:value={questionName}>
 
-      <h6 class="text-white font-bold mt-2">Question</h6>
+      <h6 class="text-white font-bold ">Question</h6>
       <textarea
-        class="w-full h-5/6 mt-2 p-4 border border-gray-300 rounded-lg shadow-sm 
+        class="w-full h-4/5 mt-2 p-4 border border-gray-300 rounded-lg shadow-sm 
                focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 
                resize-none bg-gray-950 text-white"
         placeholder="Write your Question..."
@@ -125,6 +152,9 @@
       <div class="mt-5 ml-2">
         <h2 class="text-xl font-bold mb-4 text-white">All Questions</h2>
       </div>
+
+
+
 
       <!-- Displaying the records -->
       <!-- Wrapper with fixed height and scrollable content -->

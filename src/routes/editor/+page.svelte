@@ -23,7 +23,7 @@
 	let OutputResult: string;
 	let lang: number = 100;
 	let currentTest: number = 0;
-
+	let customInput: string;
 	let editorElement: HTMLDivElement;
 	let editor: monaco.editor.IStandaloneCodeEditor;
 	let model: monaco.editor.ITextModel;
@@ -34,7 +34,7 @@
 		if (value === 'java') loadCode(javaCode, 'java', 62);
 		if (value === 'c') loadCode(cCode, 'c', 50);
 		if (value === 'py') loadCode(pyCode, 'python', 71);
-		if (value === 'c#') loadCode(cSCode, 'c#', 51);
+		if (value === 'c#') loadCode(cSCode, 'csharp', 51);
 	}
 
 	function loadCode(code: string, language: string, id: number) {
@@ -90,8 +90,8 @@
 			},
 			body: JSON.stringify({
 				language_id: lang,
-				source_code: btoa(editor.getValue())
-				// stdin: 'SnVkZ2Uw'
+				source_code: btoa(editor.getValue()),
+				stdin: btoa(customInput)
 			})
 		};
 		try {
@@ -145,8 +145,7 @@
 <h1 class="absolute left-1/2 top-3 text-4xl font-bold text-white">IDE</h1>
 <div class="fixed inset-3 flex h-10 justify-end text-xl">
 	<select
-		class="monaco mr-10 rounded-md border-none px-5 text-lg text-white appearance-none"
-		
+		class="monaco mr-10 appearance-none rounded-md border-none px-5 text-lg text-white"
 		on:change={handleChange}
 	>
 		<option value="py">Python</option>
@@ -163,29 +162,44 @@
 </div>
 
 <main class="mr-3 grid h-screen grid-cols-[1fr_3fr] gap-3 pb-3 pt-16 text-white">
-	<div class="monaco top-16 h-full w-full rounded-xl p-5">
-		<h1 class="text-center font-extrabold text-red-500">Playground</h1>
-		<div class="flex h-full w-full flex-col items-center justify-center py-5 space-y-5">
-			<div class="flex w-full items-center justify-center rounded-xl px-10 py-5">
-				<div style="color: #ea3049;" class="flex items-center">
-					<FaPencilRuler />
+	<div class=" top-16 h-full w-full">
+		<div class="monaco h-4/5 rounded-xl p-5">
+			<h1 class="text-center font-extrabold text-red-500">Playground</h1>
+			<div class="grid grid-rows-3 h-full w-full flex-col items-center justify-center space-y-5 py-5">
+				<div class="flex w-full items-center justify-center rounded-xl px-10">
+					<div style="color: #ea3049;" class="flex items-center h-40">
+						<FaPencilRuler />
+					</div>
+					<h1 class="anton ml-5 text-center text-4xl">Create</h1>
 				</div>
-				<h1 class="anton ml-5 text-center text-4xl">Create</h1>
+				<div class="flex w-full items-center justify-center rounded-xl px-10 ">
+					<h1 class="anton mr-5 text-center text-4xl">TEST</h1>
+					<div style="color: #4c89b3;" class="flex items-center h-40">
+						<FaCogs />
+					</div>
+				</div>
 			</div>
-			<div class="flex w-full items-center justify-center rounded-xl px-10 py-5">
+		</div>
+		<div class="monaco mt-3 h-max w-full overflow-y-scroll rounded-xl p-5">
+			<h1 class="">Custom Input</h1>
+			<textarea
+				bind:value={customInput}
+				class="mt-4 w-full resize-none items-center bg-transparent text-2xl outline-none"
+			></textarea>
+		</div>
+
+		<!-- <div class="flex w-full items-center justify-center rounded-xl px-10 ">
 				<h1 class="anton mr-5 text-center text-4xl">TEST</h1>
 				<div style="color: #4c89b3;" class="flex items-center">
 					<FaCogs />
 				</div>
 			</div>
-			<div class="flex w-full items-center justify-center rounded-xl px-10 py-5">
+			<div class="flex w-full items-center justify-center rounded-xl px-10 ">
 				<div style="color: #ffe106;" class="flex items-center">
 					<GiSpellBook />
 				</div>
 				<h1 class="anton ml-5 text-center text-4xl">Learn</h1>
-			</div>
-		</div>
-		
+			</div> -->
 	</div>
 	<div class=" top-16 h-full w-full overflow-auto rounded-xl">
 		<div class="monaco h-4/5 w-full rounded-xl p-5">
