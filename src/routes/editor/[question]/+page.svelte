@@ -24,6 +24,8 @@
 	import { openModal } from 'svelte-modals';
 	import Timer from '../timer.svelte';
 
+	//lmaoxD
+
 	export let data;
 	let OutputResult: string;
 	let lang: number = 100;
