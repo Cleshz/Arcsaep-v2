@@ -69,7 +69,7 @@
       console.error("Error fetching records:", err);
     }
   }
-
+//lmao
   onMount(fetchRecords);
 
   let selectedDifficulty = "2";
