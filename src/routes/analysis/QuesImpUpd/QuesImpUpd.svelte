@@ -90,7 +90,7 @@
       console.error("Error fetching records:", err);
     }
   }
-
+//lmao
   onMount(fetchRecords);
 
   const difficulties = [
