@@ -17,6 +17,7 @@
 	import FaSignOutAlt from 'svelte-icons/fa/FaSignOutAlt.svelte';
 	import FaFacebookMessenger from 'svelte-icons/fa/FaFacebookMessenger.svelte';
 	import IoIosPeople from 'svelte-icons/io/IoIosPeople.svelte'
+	import FaCode from 'svelte-icons/fa/FaCode.svelte'
 	import { slide, fade } from 'svelte/transition';
 	
 
@@ -55,6 +56,7 @@
 	let items = [
 		{ href: '/home', icon: FaHome, text: 'Home' },
 		{ href: '/challenges', icon: FaRunning, text: 'Challenges' },
+		{ href: '/editor', icon: FaCode, text: 'Editor' },
 		// { href: '/tournament', icon: FaTrophy, text: 'Tournament' },
 		{ href: '/events', icon: FaCalendarAlt, text: 'Events' },
 		{ href: '/store', icon: FaStoreAlt, text: 'Store' },

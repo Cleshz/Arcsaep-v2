@@ -1,5 +1,5 @@
 <script lang="ts">
-	//@ts-nocheck
+	// @ts-nocheck
 	import FaPlay from 'svelte-icons/fa/FaPlay.svelte';
 	import FaPencilRuler from 'svelte-icons/fa/FaPencilRuler.svelte';
 	import FaCogs from 'svelte-icons/fa/FaCogs.svelte';
@@ -17,13 +17,11 @@
 	import { code as javaCode } from '$lib/languages/java_code';
 	import { code as cCode } from '$lib/languages/c_code';
 	import { code as cSCode } from '$lib/languages/cS_code';
-	import Output from './Output.svelte';
 	import CodeRunLoader from '$lib/Loaders/CodeRunLoader.svelte';
 
 	let OutputResult: string;
 	let lang: number = 100;
-	let currentTest: number = 0;
-	let customInput: string;
+
 	let editorElement: HTMLDivElement;
 	let editor: monaco.editor.IStandaloneCodeEditor;
 	let model: monaco.editor.ITextModel;
@@ -91,7 +89,7 @@
 			body: JSON.stringify({
 				language_id: lang,
 				source_code: btoa(editor.getValue()),
-				stdin: btoa(customInput)
+				// stdin: btoa(customInput)
 			})
 		};
 		try {
@@ -163,7 +161,7 @@
 
 <main class="mr-3 grid h-screen grid-cols-[1fr_3fr] gap-3 pb-3 pt-16 text-white">
 	<div class=" top-16 h-full w-full">
-		<div class="monaco h-4/5 rounded-xl p-5">
+		<div class="monaco h-full rounded-xl p-5">
 			<h1 class="text-center font-extrabold text-red-500">Playground</h1>
 			<div class="grid grid-rows-3 h-full w-full flex-col items-center justify-center space-y-5 py-5">
 				<div class="flex w-full items-center justify-center rounded-xl px-10">
@@ -178,15 +176,21 @@
 						<FaCogs />
 					</div>
 				</div>
+				<div class="flex w-full items-center justify-center rounded-xl px-10">
+					<div style="color: #ffe106;" class="flex items-center h-40">
+						<GiSpellBook />
+					</div>
+					<h1 class="anton ml-5 text-center text-4xl">Learn</h1>
+				</div>
 			</div>
 		</div>
-		<div class="monaco mt-3 h-max w-full overflow-y-scroll rounded-xl p-5">
+		<!-- <div class="monaco mt-3 h-max w-full overflow-y-scroll rounded-xl p-5">
 			<h1 class="">Custom Input</h1>
 			<textarea
 				bind:value={customInput}
 				class="mt-4 w-full resize-none items-center bg-transparent text-2xl outline-none"
 			></textarea>
-		</div>
+		</div> -->
 
 		<!-- <div class="flex w-full items-center justify-center rounded-xl px-10 ">
 				<h1 class="anton mr-5 text-center text-4xl">TEST</h1>
