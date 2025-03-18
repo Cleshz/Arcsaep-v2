@@ -118,6 +118,13 @@
 		loadCode(pyCode, 'python', 71);
 		getQuestion();
 
+		document.addEventListener('keydown', (event) => {
+        if (event.ctrlKey && event.key === 's') {
+            event.preventDefault();
+            runCode();
+        }
+    });
+
 		// Clear reload flag on initial load (not on reload)
     if (!performance.navigation || performance.navigation.type !== performance.navigation.TYPE_RELOAD) {
       sessionStorage.removeItem('reloadTriggered');

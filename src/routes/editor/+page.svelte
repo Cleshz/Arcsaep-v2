@@ -69,6 +69,13 @@
 		});
 
 		loadCode(pyCode, 'python', 71);
+
+		document.addEventListener('keydown', (event) => {
+        if (event.ctrlKey && event.key === 's') {
+            event.preventDefault();
+            runCode();
+        }
+    });
 	});
 
 	onDestroy(() => {
