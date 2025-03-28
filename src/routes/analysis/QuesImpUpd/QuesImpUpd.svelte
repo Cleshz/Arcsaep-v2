@@ -2,11 +2,7 @@
   import { pb } from "$lib/pocketbase";
   import { onMount } from "svelte";
 
-  let sectionRef: HTMLElement | null = null;
-  function scrollToSection() {
-    sectionRef?.scrollIntoView({ behavior: "smooth" });
-  }
-
+  let questionId: string | null = null; // Track selected question ID
   let questionName: string = "";
   let questionText: string = "";
   let searchQuery: string = "";
@@ -30,17 +26,18 @@
 
       const difficultyMap = {
         "1": "easy",
-        "2": "normal",
+        "2": "medium",
         "3": "hard",
         "4": "difficult"
       };
 
-      const record = await pb.collection("questions").create({
-        name: questionName,
-        problem: questionText,
-        testCase: formattedTestCases,
-        difficulty: 
-          selectedDifficulty === "1"
+      if (questionId) {
+        // Update existing question
+        await pb.collection("questions").update(questionId, {
+          name: questionName,
+          problem: questionText,
+          testCase: formattedTestCases,
+          difficulty: selectedDifficulty === "1"
             ? "easy"
             : selectedDifficulty === "2"
             ? "medium"
@@ -49,17 +46,31 @@
             : selectedDifficulty === "4"
             ? "difficult"
             : "unknown"
-      });
+        });
 
-      console.log("Successfully added:", record);
-      alert("Question submitted successfully!");
+        alert("Question updated successfully!");
+      } else {
+        // Create new question
+        await pb.collection("questions").create({
+          name: questionName,
+          problem: questionText,
+          testCase: formattedTestCases,
+          difficulty: selectedDifficulty === "1"
+            ? "easy"
+            : selectedDifficulty === "2"
+            ? "medium"
+            : selectedDifficulty === "3"
+            ? "hard"
+            : selectedDifficulty === "4"
+            ? "difficult"
+            : "unknown"
+        });
+
+        alert("Question submitted successfully!");
+      }
 
       // Reset fields after submission
-      questionName = "";
-      questionText = "";
-      testCases = Array.from({ length: 6 }, () => ({ input: "", output: "" }));
-      selectedDifficulty = "2"; // Reset difficulty
-
+      resetForm();
       fetchRecords(); // Refresh records after submission
     } catch (err: unknown) {
       console.error("Error submitting question:", err);
@@ -67,17 +78,48 @@
     }
   }
 
+  function resetForm() {
+    questionId = null;
+    questionName = "";
+    questionText = "";
+    testCases = Array.from({ length: 6 }, () => ({ input: "", output: "" }));
+    selectedDifficulty = "2"; // Reset difficulty
+  }
+
   async function deleteQuestion(id: string) {
     if (confirm("Are you sure you want to delete this question?")) {
       try {
         await pb.collection("questions").delete(id);
-        
         fetchRecords(); // Refresh records after deletion
-        console.log("Deleted that ques")
       } catch (err) {
         console.error("Error deleting question:", err);
       }
     }
+  }
+
+  function selectQuestion(record: any) {
+    questionId = record.id;
+    questionName = record.name;
+    questionText = record.problem;
+    selectedDifficulty =
+      record.difficulty === "easy"
+        ? "1"
+        : record.difficulty === "medium"
+        ? "2"
+        : record.difficulty === "hard"
+        ? "3"
+        : "4";
+
+    testCases = record.testCase.map((tc: any) => ({
+      input: tc.in || "",
+      output: tc.out || ""
+    }));
+
+    while (testCases.length < 6) {
+      testCases.push({ input: "", output: "" });
+    }
+
+    testCases = [...testCases]; // Ensure reactivity
   }
 
   let records: any[] = [];
@@ -90,7 +132,7 @@
       console.error("Error fetching records:", err);
     }
   }
-//lmao
+
   onMount(fetchRecords);
 
   const difficulties = [
@@ -119,7 +161,7 @@
     const matchesDifficulty =
       selectedFilterDifficulty === "0" ||
       (selectedFilterDifficulty === "1" && record.difficulty === "easy") ||
-      (selectedFilterDifficulty === "2" && record.difficulty === "normal") ||
+      (selectedFilterDifficulty === "2" && record.difficulty === "medium") ||
       (selectedFilterDifficulty === "3" && record.difficulty === "hard") ||
       (selectedFilterDifficulty === "4" && record.difficulty === "difficult");
 
@@ -146,7 +188,7 @@
   </div>
 
   <div class="flex-1 p-4 overflow-auto relative">
-    <table class="border-none w-full ">
+    <table class="border-none w-full">
       <thead>
         <tr class="bg-gray-200">
           <th class="border border-gray-400 px-4 py-2">Test</th>
@@ -177,14 +219,18 @@
       </div>
     </div>
 
+
     <div class="bg-white rounded-lg shadow-md h-80 overflow-auto">
       {#if filteredRecords.length > 0}
+        <!-- svelte-ignore a11y-no-static-element-interactions -->
         {#each filteredRecords as record}
-          <div class="p-4 bg-white rounded-lg shadow-md">
+          <!-- svelte-ignore a11y-click-events-have-key-events -->
+          <div class="p-4 bg-white rounded-lg shadow-md cursor-pointer" on:click={() => selectQuestion(record)}>
             <h3 class="text-lg font-semibold">{record.name}</h3>
             <p class="text-gray-700">{record.problem}</p>
             <div class="flex justify-between">
               <h4 class="font-semibold mt-2">Test Cases:</h4>
+              <h4 class="font-semibold mt-2">Difficulty:{record.difficulty}</h4>
               <button class="bg-red-600 p-2 border rounded text-white" on:click={() => deleteQuestion(record.id)}>Delete</button>
             </div>
             <ul class="list-disc pl-5 text-gray-600">
@@ -198,7 +244,6 @@
         <p class="text-gray-500 p-4">No matching questions found.</p>
       {/if}
     </div>
-
     <button class="bg-green-500 text-white text-xl px-6 py-3 rounded-lg mt-4" on:click={submitQuestion}>Submit</button>
   </div>
 </div>
