@@ -188,7 +188,7 @@
   </div>
 
   <div class="flex-1 p-4 overflow-auto relative">
-    <table class="border-none w-full">
+    <table class="border-none w-full mt-4">
       <thead>
         <tr class="bg-gray-200">
           <th class="border border-gray-400 px-4 py-2">Test</th>
@@ -220,7 +220,7 @@
     </div>
 
 
-    <div class="bg-white rounded-lg shadow-md h-80 overflow-auto">
+    <div class="bg-white rounded-lg shadow-md h-80 overflow-auto mt-2">
       {#if filteredRecords.length > 0}
         <!-- svelte-ignore a11y-no-static-element-interactions -->
         {#each filteredRecords as record}
@@ -244,6 +244,10 @@
         <p class="text-gray-500 p-4">No matching questions found.</p>
       {/if}
     </div>
-    <button class="bg-green-500 text-white text-xl px-6 py-3 rounded-lg mt-4" on:click={submitQuestion}>Submit</button>
+    <div class="flex justify-end gap-1">
+      <button class="bg-green-500 text-white text-xl px-6 py-3 rounded-lg mt-4" on:click={submitQuestion}>Submit</button>
+      <button class="bg-green-500 text-white text-xl px-6 py-3 rounded-lg mt-4" on:click={resetForm}>Clear</button>
+    </div>
+    
   </div>
 </div>
