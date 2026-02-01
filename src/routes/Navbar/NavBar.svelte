@@ -58,9 +58,9 @@
 		{ href: '/challenges', icon: FaRunning, text: 'Challenges' },
 		{ href: '/editor', icon: FaCode, text: 'Editor' },
 		// { href: '/tournament', icon: FaTrophy, text: 'Tournament' },
-		{ href: '/events', icon: FaCalendarAlt, text: 'Events' },
-		{ href: '/store', icon: FaStoreAlt, text: 'Store' },
-		{ href: '/chat', icon: FaFacebookMessenger, text: 'Chat' },
+		// { href: '/events', icon: FaCalendarAlt, text: 'Events' },
+		// { href: '/store', icon: FaStoreAlt, text: 'Store' },
+		// { href: '/chat', icon: FaFacebookMessenger, text: 'Chat' },
 		// { href: '/help', icon: FaMedkit, text: 'Help' },
 		{ href: '/analysis', icon: TiEye, text: 'Analysis' },
 		// { href: '/team', icon: IoIosPeople, text: 'Create a Team' }
