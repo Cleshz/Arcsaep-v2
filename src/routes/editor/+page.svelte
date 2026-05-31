@@ -85,7 +85,7 @@
 
 	async function runCode() {
 		OutputResult = 'wait';
-		const url = 'https://judge.arcsaep.site/submissions?base64_encoded=true&wait=false&fields=*';
+		const url = 'http://ec2-13-201-97-68.ap-south-1.compute.amazonaws.com:2358/submissions?base64_encoded=true&wait=false&fields=*';
 		const options = {
 			method: 'POST',
 			headers: {
@@ -128,7 +128,7 @@
 	}
 
 	async function getOutput(tokenId: string) {
-		const url = `https://judge.arcsaep.site/submissions/${tokenId}?base64_encoded=true&fields=*`;
+		const url = `http://ec2-13-201-97-68.ap-south-1.compute.amazonaws.com:2358/submissions/${tokenId}?base64_encoded=true&fields=*`;
 		const options = {
 			method: 'GET',
 			headers: {
