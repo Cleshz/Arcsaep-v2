@@ -49,6 +49,6 @@
 {:else if data.url === '/' || data.url === '/login'}
 	<slot />
 {:else}
-	<NavBar urlParams={data.url} />
-	<div class="ml-24"><slot /></div>
+	<NavBar />
+	<main class="min-h-screen pl-[4.5rem]"><slot /></main>
 {/if}

@@ -1,32 +1,33 @@
 <script lang="ts">
+	// @ts-ignore svelte-icon component
 	export let icon;
 	export let text = '';
+	export let active = false;
 </script>
 
-{#if text == 'User'}
-<div class="sidebar-icon group">
+<div
+	class="nav-icon group relative flex h-11 w-11 items-center justify-center rounded-xl transition duration-200
+		{active
+		? 'bg-red-500/15 text-red-300 ring-1 ring-red-500/40'
+		: 'text-zinc-400 hover:bg-white/5 hover:text-zinc-100'}"
+	title={text}
+>
 	<svelte:component this={icon} />
 
-</div>
-{:else}
-	<div class="sidebar-icon group">
-		<svelte:component this={icon} />
-		<span class="sidebar-tooltip group-hover:scale-100">
+	{#if text}
+		<span
+			class="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-lg border border-white/10
+				bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-100 opacity-0 shadow-xl
+				transition duration-150 group-hover:opacity-100"
+			role="tooltip"
+		>
 			{text}
 		</span>
-	</div>
-{/if}
+	{/if}
+</div>
 
 <style>
-	.sidebar-icon {
-		@apply relative  mb-1 mt-1 flex  cursor-pointer 
-    items-center justify-center rounded-3xl border-2 border-black 
-    bg-red-800 p-2 text-white shadow-lg transition-all duration-100 
-    ease-linear hover:rounded-xl hover:bg-red-800 hover:text-white 
-    h-14 w-14;
-	}
-	.sidebar-tooltip {
-		@apply absolute left-14 m-2 w-auto min-w-max origin-left scale-0 rounded-md 
-    bg-gray-900 p-2 text-sm font-bold text-white shadow-md transition-all duration-150;
+	.nav-icon :global(svg) {
+		@apply h-5 w-5;
 	}
 </style>

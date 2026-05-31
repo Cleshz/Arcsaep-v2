@@ -1,230 +1,329 @@
 <script lang="ts">
-	import Carousel from './Carousels/Carousel.svelte';
-	import { currentUser, pb } from '$lib/pocketbase';
 	import { onMount } from 'svelte';
-
-	import ChallengesText from './HomeText/ChallengesText.svelte';
-	import HelpText from './HomeText/HelpText.svelte';
-	import StoreText from './HomeText/StoreText.svelte';
-	import TournamentText from './HomeText/TournamentText.svelte';
-	import Leaderboard from './HomeText/Leaderboard.svelte';
+	import { currentUser, pb, pbLink } from '$lib/pocketbase';
 	import AdminCard from '$lib/User/AdminCard.svelte';
-	import ThreeDCarousel from './Carousels/ThreeDCarousel.svelte';
-	import Header from '../Navbar/Header.svelte';
 	import SimpleLoader from '$lib/Loaders/SimpleLoader.svelte';
 
-	let score = '0';
-	let token = '0';
+	type LeaderEntry = {
+		username: string;
+		score: number;
+		token: number;
+		isYou: boolean;
+	};
 
-	let leaderboard: any[] = [];
+	let score = 0;
+	let token = 0;
+	let rank: number | null = null;
+	let streak = 0;
+	let loading = true;
+
+	let leaderboard: LeaderEntry[] = [];
+	let admins: typeof tableRecord = [];
 	let tableRecord: any[] = [];
 
-	let active = 1;
+	const quickLinks = [
+		{
+			href: '/challenges',
+			title: 'Challenges',
+			desc: 'Solve problems and earn points',
+			accent: 'from-red-600/20 to-red-900/10',
+			border: 'border-red-500/30 hover:border-red-400'
+		},
+		{
+			href: '/editor',
+			title: 'Editor',
+			desc: 'Write and run code in-browser',
+			accent: 'from-violet-600/20 to-violet-900/10',
+			border: 'border-violet-500/30 hover:border-violet-400'
+		},
+		{
+			href: '/store',
+			title: 'Store',
+			desc: 'Redeem tokens for rewards',
+			accent: 'from-amber-600/20 to-amber-900/10',
+			border: 'border-amber-500/30 hover:border-amber-400'
+		},
+		{
+			href: '/events',
+			title: 'Events',
+			desc: 'Competitions and announcements',
+			accent: 'from-sky-600/20 to-sky-900/10',
+			border: 'border-sky-500/30 hover:border-sky-400'
+		},
+		{
+			href: '/chat',
+			title: 'Chat',
+			desc: 'Talk with the community',
+			accent: 'from-emerald-600/20 to-emerald-900/10',
+			border: 'border-emerald-500/30 hover:border-emerald-400'
+		},
+		{
+			href: '/analysis',
+			title: 'Analysis',
+			desc: 'Stats, batches, and trends',
+			accent: 'from-fuchsia-600/20 to-fuchsia-900/10',
+			border: 'border-fuchsia-500/30 hover:border-fuchsia-400'
+		}
+	];
+
+	$: displayName = $currentUser?.username?.split('_').join(' ') ?? 'Coder';
+	$: avatarUrl = $currentUser?.avatar
+		? `${pbLink}/api/files/_pb_users_auth_/${$currentUser.id}/${$currentUser.avatar}`
+		: `https://api.dicebear.com/8.x/identicon/svg?seed=${$currentUser?.username ?? 'arcsaep'}`;
+
+	$: greeting = (() => {
+		const h = new Date().getHours();
+		if (h < 12) return 'Good morning';
+		if (h < 17) return 'Good afternoon';
+		return 'Good evening';
+	})();
+
+	async function createUserData() {
+		if ($currentUser?.newUser === true) {
+			await pb.collection('data').create({
+				user: $currentUser.id,
+				score: 0,
+				token: 0
+			});
+			await pb.collection('users').update($currentUser.id, { newUser: false });
+		}
+	}
 
 	async function getUserData() {
 		const resultList = await pb.collection('data').getFullList({
 			sort: '-score',
 			expand: 'user'
 		});
-		tableRecord = resultList;
-		leaderboard = tableRecord.slice(0, 10).map((element: any) => ({
-			username: element.expand?.user?.username,
-			score: element.score,
-			token: element.token
-		}));
-		const record = await pb.collection('data').getFirstListItem(`user = "${$currentUser.id}"`);
-		score = record['score'];
-		token = record['token'];
-	}
 
-	async function createUserData() {
-		console.log($currentUser.newUser);
-		if ($currentUser.newUser == true) {
-			const data1 = {
-				user: $currentUser.id,
-				score,
-				token
-			};
-			const newRecord = await pb.collection('data').create(data1);
-			const data2 = {
-				newUser: false
-			};
-			const record = await pb.collection('users').update($currentUser.id, data2);
-		}
+		tableRecord = resultList;
+
+		leaderboard = resultList.slice(0, 10).map((row: any) => ({
+			username: row.expand?.user?.username ?? 'Unknown',
+			score: row.score ?? 0,
+			token: row.token ?? 0,
+			isYou: row.expand?.user?.username === $currentUser?.username
+		}));
+
+		const myIndex = resultList.findIndex(
+			(row: any) => row.expand?.user?.id === $currentUser?.id
+		);
+		rank = myIndex >= 0 ? myIndex + 1 : null;
+
+		const record = await pb.collection('data').getFirstListItem(`user = "${$currentUser.id}"`);
+		score = record.score ?? 0;
+		token = record.token ?? 0;
+		streak = record.streak ?? 0;
+
+		admins = resultList.filter((row: any) => row.expand?.user?.isAdmin);
 	}
 
 	onMount(async () => {
-		createUserData(); //checks if its a new user and adds userdata
-		getUserData();
+		try {
+			await createUserData();
+			await getUserData();
+		} finally {
+			loading = false;
+		}
 	});
+
+	function medalClass(index: number): string {
+		if (index === 0) return 'text-amber-400';
+		if (index === 1) return 'text-zinc-300';
+		if (index === 2) return 'text-amber-700';
+		return 'text-zinc-500';
+	}
 </script>
 
-<section>
-	<div>
-		<p class="text-xs">&nbsp;</p>
-	</div>
-	<div class="-mt-4">
-		<Header name="ARCSAEP" />
-	</div>
-
-	<div class="z-[999] mb-8 mt-2 border-black">
-		<Carousel />
-	</div>
-
-	<main class="flex flex-row items-center justify-between">
-		<div
-			class="center mr-2 mt-0 min-w-40 self-start rounded-xl bg-gray-500 bg-opacity-30 px-2.5 py-2
-          pl-6 font-bold text-secondary shadow-md backdrop-blur-md"
-		>
-			<h5>Score: {score}</h5>
-			<h5>Token: {token}</h5>
-		</div>
-
-		<div class="mt-5 text-white">
-			<div class="text-base font-bold text-gray-100 2xl:text-lg">
-				<h1 class=" text-xl">&gt; Welcome to ARCSAEP</h1>
-				<br /><br />
-				Unleash your coding skills and rise to the top!
-				<br /><br />
-				Welcome to ARCSAEP, your premier destination for thrilling coding competitions that push your<br
-				/>
-				problem - solving abilities to the limit. Join our vibrant community of coders to compete in
-				<br />
-				tournaments and collaborate on solving complex problems. With each challenge you conquer, earn
-				<br />
-				points to elevate your rank on our leaderboard and collect tokens redeemable for exciting rewards
-				<br />
-				in our shop. Experience the thrill of competition, enhance your coding proficiency, and reap
-				the <br />
-				rewards with exclusive prizes and gifts. Start your journey to becoming a coding master today!<br
-				/>
-			</div>
-		</div>
-		<div
-			class=" ml-5 mr-4 grid rounded-xl bg-gray-500 bg-opacity-30
-           px-10 shadow-md backdrop-blur-md"
-		>
-			<h1 class="py-2 text-xl font-bold text-secondary">Leader Board</h1>
-			<div class="h-80 w-40 space-y-2">
-				{#if leaderboard.length != 0}
-					{#each leaderboard as { username, score }, index}
-						<div class="flex justify-between text-left text-sm font-bold">
-							{#if username == $currentUser.username}
-								<span class=" text-yellow-400"
-									>{index + 1}. {username} (You): <span> </span>{score}</span
-								>
-							{:else}
-								<span class="text-gray-300">{index + 1}. {username}: <span> </span>{score}</span>
-							{/if}
-						</div>
-					{/each}
-				{:else}
-					<SimpleLoader />
-				{/if}
-			</div>
-		</div>
-	</main>
-</section>
-<!-- <section>
-	<video
-      src="src\assets\bg_vid.mp4"
-      autoplay
-      muted
-      loop
-      class="fixed left-0 top-0 bottom-0 object-cover h-full w-full -z-10"
-    ></video>
-	<ThreeDCarousel />
-</section> -->
-
-<section>
-	<div class="flex flex-row">
-		<div class="float-start mr-4 flex flex-col gap-8">
-			<h1 class="mt-4 text-2xl font-bold text-white underline">About</h1>
-			<button
-				on:click={() => (active = 1)}
-				class={`aboutButton
-          ${active === 1 ? 'bg-gray-400 text-white ' : 'bg-gray-500'}`}
-			>
-				Challenges
-			</button>
-
-			<button
-				on:click={() => (active = 2)}
-				class={`aboutButton
-          ${active === 2 ? 'bg-gray-400 text-white' : 'bg-gray-500'}`}
-			>
-				Tournaments
-			</button>
-
-			<button
-				on:click={() => (active = 3)}
-				class={`aboutButton
-          ${active === 3 ? 'bg-gray-400 text-white' : 'bg-gray-500'}`}
-			>
-				Leaderboards
-			</button>
-
-			<button
-				on:click={() => (active = 4)}
-				class={`aboutButton
-          ${active === 4 ? 'bg-gray-400 text-white' : 'bg-gray-500'}`}
-			>
-				Store
-			</button>
-
-			<button
-				on:click={() => (active = 5)}
-				class={`aboutButton
-          ${active === 5 ? 'bg-gray-400 text-white' : 'bg-gray-500'}`}
-			>
-				Help
-			</button>
-		</div>
-		<div class="duration-300">
-			{#if active == 1}
-				<ChallengesText />
-			{:else if active == 2}
-				<TournamentText />
-			{:else if active == 3}
-				<Leaderboard />
-			{:else if active == 4}
-				<StoreText />
-			{:else if active == 5}
-				<HelpText />
-			{:else if active == 0}
-				<div class="container ml-4 mt-12 text-white">
-					<!-- <AdminCard /> -->
-				</div>
-			{/if}
-		</div>
-	</div>
-</section>
-<section>
-	<div>
-		<p class="text-xs">&nbsp;</p>
-	</div>
+<div class="home relative min-h-screen overflow-x-hidden pb-16 text-white">
 	<div
-		class="mr-4 rounded-md bg-gradient-to-r from-blue-600 via-indigo-400 to-violet-400 px-2 py-4 text-4xl"
-	>
-		Developers
-	</div>
-	<div class="my-6 flex flex-wrap justify-center gap-10">
-		{#each tableRecord as user}
-			{#if user.expand.user.isAdmin}
-				<AdminCard
-					userid={user.user}
-					username={user.expand.user.username}
-					avatar={user.expand.user.avatar}
-					batch={user.expand.user.batch}
-					linked={user.expand.user.linkedIn}
-				/>
+		class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(220,38,38,0.18),transparent)]"
+		aria-hidden="true"
+	></div>
+	<div
+		class="pointer-events-none absolute right-0 top-1/3 h-96 w-96 rounded-full bg-red-600/10 blur-3xl"
+		aria-hidden="true"
+	></div>
+
+	<div class="relative mx-auto max-w-6xl px-6 pt-8">
+		{#if loading}
+			<div class="flex min-h-[60vh] items-center justify-center">
+				<SimpleLoader />
+			</div>
+		{:else}
+			<!-- Hero -->
+			<header class="mb-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+				<div class="flex items-center gap-5">
+					<img
+						src={avatarUrl}
+						alt=""
+						class="h-16 w-16 rounded-2xl border border-white/10 bg-zinc-900 object-cover shadow-lg ring-2 ring-red-500/20"
+					/>
+					<div>
+						<p class="text-sm font-medium uppercase tracking-widest text-red-400/90">
+							{greeting}
+						</p>
+						<h1 class="text-3xl font-bold tracking-tight sm:text-4xl">
+							<span class="bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-transparent">
+								{displayName}
+							</span>
+						</h1>
+						<p class="mt-1 max-w-md text-sm text-zinc-400">
+							Compete, climb the ranks, and turn tokens into rewards.
+						</p>
+					</div>
+				</div>
+				<p class="font-mono text-xs text-zinc-500">
+					{new Date().toLocaleDateString('en-GB', {
+						weekday: 'long',
+						day: 'numeric',
+						month: 'long',
+						year: 'numeric'
+					})}
+				</p>
+			</header>
+
+			<!-- Stats -->
+			<div class="mb-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
+				<div class="stat-card">
+					<p class="stat-label">Score</p>
+					<p class="stat-value">{score}</p>
+				</div>
+				<div class="stat-card">
+					<p class="stat-label">Tokens</p>
+					<p class="stat-value">{token}</p>
+				</div>
+				<div class="stat-card">
+					<p class="stat-label">Global rank</p>
+					<p class="stat-value">{rank != null ? `#${rank}` : '—'}</p>
+				</div>
+				<div class="stat-card">
+					<p class="stat-label">Streak</p>
+					<p class="stat-value">{streak}<span class="text-lg text-zinc-500">d</span></p>
+				</div>
+			</div>
+
+			<div class="grid gap-8 lg:grid-cols-5">
+				<!-- Quick actions -->
+				<div class="lg:col-span-3">
+					<div class="mb-4 flex items-center justify-between">
+						<h2 class="text-lg font-semibold text-white">Jump in</h2>
+						<a
+							href="/challenges"
+							class="text-sm font-medium text-red-400 transition hover:text-red-300"
+						>
+							Start solving →
+						</a>
+					</div>
+					<div class="grid gap-3 sm:grid-cols-2">
+						{#each quickLinks as link}
+							<a
+								href={link.href}
+								class="group relative overflow-hidden rounded-2xl border bg-zinc-900/60 p-5 backdrop-blur-sm transition duration-200 {link.border}"
+							>
+								<div
+									class="pointer-events-none absolute inset-0 bg-gradient-to-br opacity-0 transition group-hover:opacity-100 {link.accent}"
+								></div>
+								<div class="relative">
+									<h3 class="font-semibold text-white group-hover:text-red-50">
+										{link.title}
+									</h3>
+									<p class="mt-1 text-sm text-zinc-400">{link.desc}</p>
+								</div>
+							</a>
+						{/each}
+					</div>
+				</div>
+
+				<!-- Leaderboard -->
+				<div class="lg:col-span-2">
+					<div
+						class="h-full rounded-2xl border border-white/10 bg-zinc-900/50 p-5 backdrop-blur-md"
+					>
+						<div class="mb-4 flex items-center justify-between">
+							<h2 class="text-lg font-semibold">Leaderboard</h2>
+							<a
+								href="/analysis"
+								class="text-xs font-medium text-zinc-400 transition hover:text-white"
+							>
+								Full stats
+							</a>
+						</div>
+
+						{#if leaderboard.length === 0}
+							<p class="py-8 text-center text-sm text-zinc-500">No rankings yet.</p>
+						{:else}
+							<ul class="space-y-1">
+								{#each leaderboard as entry, i}
+									<li
+										class="flex items-center gap-3 rounded-xl px-3 py-2.5 transition {entry.isYou
+											? 'bg-red-500/15 ring-1 ring-red-500/30'
+											: 'hover:bg-white/5'}"
+									>
+										<span
+											class="w-6 shrink-0 text-center text-sm font-bold tabular-nums {medalClass(
+												i
+											)}"
+										>
+											{i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}
+										</span>
+										<span
+											class="min-w-0 flex-1 truncate text-sm font-medium {entry.isYou
+												? 'text-red-200'
+												: 'text-zinc-200'}"
+										>
+											{entry.username.split('_').join(' ')}
+											{#if entry.isYou}
+												<span class="ml-1 text-xs text-red-400/80">(you)</span>
+											{/if}
+										</span>
+										<span class="shrink-0 text-sm font-semibold tabular-nums text-zinc-300">
+											{entry.score}
+										</span>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+					</div>
+				</div>
+			</div>
+
+			<!-- Team -->
+			{#if admins.length > 0}
+				<section class="mt-14">
+					<h2 class="mb-6 text-lg font-semibold text-zinc-300">Team</h2>
+					<div class="flex flex-wrap justify-center gap-8">
+						{#each admins as user}
+							<AdminCard
+								userid={user.user}
+								username={user.expand.user.username}
+								avatar={user.expand.user.avatar}
+								batch={user.expand.user.batch}
+								linked={user.expand.user.linkedIn}
+							/>
+						{/each}
+					</div>
+				</section>
 			{/if}
-		{/each}
+		{/if}
 	</div>
-</section>
+</div>
 
 <style>
-	.aboutButton {
-		@apply mx-0 flex h-20 w-60 items-center justify-center rounded-xl border-2 border-gray-500 bg-opacity-30 font-semibold text-white shadow-lg backdrop-blur-md transition-transform duration-200;
+	.home :global(section) {
+		height: auto;
+		scroll-snap-align: none;
+		scroll-snap-stop: normal;
+	}
+
+	.stat-card {
+		@apply rounded-2xl border border-white/10 bg-zinc-900/50 px-4 py-4 backdrop-blur-md;
+	}
+
+	.stat-label {
+		@apply text-xs font-medium uppercase tracking-wider text-zinc-500;
+	}
+
+	.stat-value {
+		@apply mt-1 text-2xl font-bold tabular-nums text-white;
 	}
 </style>
