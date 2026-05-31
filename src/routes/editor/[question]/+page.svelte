@@ -284,6 +284,7 @@
 			let dataId = record.id;
 			console.log(dataId);
 
+			//FIX THIS
 			const newData = {
 				user: $currentUser.id,
 				score: score + difficulty * baseValue,
