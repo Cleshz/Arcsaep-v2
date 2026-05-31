@@ -4,7 +4,6 @@
 	import Login from './Login.svelte';
 	import SignUp from './SignUp.svelte';
 	import { currentUser, pb } from '$lib/pocketbase';
-	import { onMount } from 'svelte';
 
 	let isLogin: boolean = true;
 	export let buttonText: string = 'Sign Up!';
@@ -71,12 +70,6 @@
 	void particlesInit(async (engine) => {
 		await loadSlim(engine);
 	});
-
-	onMount(() => {
-		if($currentUser){
-			window.location.href = "/home";
-		}
-	})
 </script>
 
 <body>
