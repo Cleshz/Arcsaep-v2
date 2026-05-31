@@ -1,54 +1,71 @@
 <script lang="ts">
-	import {  pb } from '$lib/pocketbase';
-	import { Modals, closeModal } from 'svelte-modals';
+	import { pb } from '$lib/pocketbase';
+	import { Modals } from 'svelte-modals';
 	import { openModal } from 'svelte-modals';
 	import SuccessModal from '$lib/Modal/SuccessModal.svelte';
 
-	let email: string;
-	let password: string;
-	let errorMessage: string = ' ';
-	let buttonText: string = 'Log In';
-	let isReset: boolean = false;
+	let email = '';
+	let password = '';
+	let errorMessage = '';
+	let buttonText = 'Log in';
+	let isReset = false;
+	let loading = false;
+
+	$: canSubmit = !loading && email.trim().length > 0 && (isReset || password.length > 0);
 
 	async function login() {
-		buttonText = 'Logging In';
+		if (!canSubmit || isReset) return;
+		loading = true;
+		buttonText = 'Logging in…';
+		errorMessage = '';
 		try {
-			await pb.collection('users').authWithPassword(email, password);
+			await pb.collection('users').authWithPassword(email.trim(), password);
 			password = '';
 			email = '';
-			errorMessage = '';
-      window.location.href = "/home";
+			window.location.href = '/home';
 		} catch (error) {
 			if (error instanceof Error && error.message) {
 				if (error.message === 'Something went wrong while processing your request.') {
-					errorMessage = 'Enter the credentials!';
+					errorMessage = 'Enter your email/username and password.';
 				} else if (error.message === 'Failed to authenticate.') {
-					errorMessage = 'Incorrect Username or Password!';
+					errorMessage = 'Incorrect username or password.';
+				} else {
+					errorMessage = 'Could not sign in. Try again.';
 				}
 			} else {
-				errorMessage = 'Unknown error occurred during authentication:';
+				errorMessage = 'Could not sign in. Try again.';
 			}
+		} finally {
+			loading = false;
+			buttonText = 'Log in';
 		}
-		buttonText = 'Log In';
 	}
 
 	async function resetPassword() {
+		if (!email.trim()) {
+			errorMessage = 'Enter your college Outlook email.';
+			return;
+		}
+		loading = true;
+		errorMessage = '';
 		try {
-			await pb.collection('users').requestPasswordReset(email);
+			await pb.collection('users').requestPasswordReset(email.trim());
 			email = '';
 			openModal(SuccessModal, {
 				title: 'Success!',
-				message: 'Check your Mail for the Reset Link!'
+				message: 'Check your mail for the reset link.'
 			});
 		} catch (error) {
 			if (
 				error instanceof Error &&
-				error.message &&
 				error.message === 'An error occurred while validating the form.'
 			) {
-				// alert("Enter your Outlook ID");
-				errorMessage = 'Please enter a valid email';
+				errorMessage = 'Please enter a valid email.';
+			} else {
+				errorMessage = 'Could not send reset email. Try again.';
 			}
+		} finally {
+			loading = false;
 		}
 	}
 
@@ -56,57 +73,138 @@
 		isReset = !isReset;
 		email = '';
 		password = '';
-		errorMessage = ' ';
+		errorMessage = '';
+	}
+
+	function onSubmit() {
+		if (isReset) resetPassword();
+		else login();
 	}
 </script>
 
-<div class="absolute left-0 right-0 m-auto my-12 h-fit w-96 py-28 text-center font-bold text-white">
+<div class="auth-card">
 	{#if isReset}
-		<!-- <h1 class="text-4xl">Reset Password</h1> -->
-		<br />
-		<p class="pb-6 pt-8 text-2xl font-bold">Outlook Mail</p>
-		<input class="inputBox" type="email" placeholder="Your Email" bind:value={email} />
-		{#if errorMessage}
-			<p style="color: #ff3333; text-align: center;">&nbsp;{errorMessage}</p>
-		{/if}
-		<button
-			class="pt-6 text-3xl transition-colors duration-300 hover:text-red-600"
-			on:click={resetPassword}>Reset Password</button
-		><br />
-		<button
-			class="pt-4 text-sm transition-colors duration-300 hover:text-red-600"
-			on:click={toggleReset}>Back to Login</button
-		>
-	{:else}
-		<h1 class="text-4xl text-red-600">Welcome Back</h1>
-		<br />
-		<form on:submit|preventDefault>
-			<p class="pb-4 pt-8 text-2xl font-bold">Email or Username</p>
-			<input class="inputBox" type="text" placeholder="Email ID or Username" bind:value={email} />
+		<h1 class="auth-title">Reset password</h1>
+		<p class="auth-subtitle">We'll email a reset link to your Outlook address.</p>
 
-			<p class="pb-4 pt-6 text-2xl">Password</p>
-			<input class="inputBox" type="password" placeholder="Password" bind:value={password} /><br />
-			<p
-				class="cursor-pointer text-sm transition-colors duration-300 hover:text-red-600"
-				on:click={toggleReset}
-			>
-				Forgot Password?
-			</p>
-			<br />
-			<p style="color: #ff3333; text-align: center;">&nbsp;{errorMessage}</p>
-			<button
-				class="pt-2 text-2xl transition-colors duration-300 hover:text-red-600"
-				on:click={login}>{buttonText}</button
-			>
+		<form class="auth-form" on:submit|preventDefault={onSubmit}>
+			<label class="field">
+				<span class="field-label">College Outlook email</span>
+				<input
+					class="inputBox"
+					type="email"
+					name="email"
+					autocomplete="email"
+					placeholder="you@college.edu"
+					bind:value={email}
+					disabled={loading}
+				/>
+			</label>
+
+			{#if errorMessage}
+				<p class="error-msg" role="alert">{errorMessage}</p>
+			{/if}
+
+			<button type="submit" class="btn-primary" disabled={!canSubmit}>
+				{loading ? 'Sending…' : 'Send reset link'}
+			</button>
+
+			<button type="button" class="btn-ghost" on:click={toggleReset} disabled={loading}>
+				Back to login
+			</button>
+		</form>
+	{:else}
+		<h1 class="auth-title">Welcome back</h1>
+		<p class="auth-subtitle">Sign in to continue to ARCSAEP.</p>
+
+		<form class="auth-form" on:submit|preventDefault={onSubmit}>
+			<label class="field">
+				<span class="field-label">Email or username</span>
+				<input
+					class="inputBox"
+					type="text"
+					name="identity"
+					autocomplete="username"
+					placeholder="Email or username"
+					bind:value={email}
+					disabled={loading}
+				/>
+			</label>
+
+			<label class="field">
+				<span class="field-label">Password</span>
+				<input
+					class="inputBox"
+					type="password"
+					name="password"
+					autocomplete="current-password"
+					placeholder="Password"
+					bind:value={password}
+					disabled={loading}
+				/>
+			</label>
+
+			<div class="flex justify-end">
+				<button type="button" class="btn-link" on:click={toggleReset} disabled={loading}>
+					Forgot password?
+				</button>
+			</div>
+
+			{#if errorMessage}
+				<p class="error-msg" role="alert">{errorMessage}</p>
+			{/if}
+
+			<button type="submit" class="btn-primary" disabled={!canSubmit}>
+				{buttonText}
+			</button>
 		</form>
 	{/if}
 </div>
-<Modals>
-	<!-- <div slot="backdrop" class="backdrop" on:click={closeModal} /> -->
-</Modals>
+
+<Modals />
 
 <style>
+	.auth-card {
+		@apply rounded-2xl border border-white/10 bg-zinc-900/80 p-8 shadow-2xl shadow-black/40 backdrop-blur-md;
+	}
+
+	.auth-title {
+		@apply text-center text-3xl font-bold text-red-500;
+	}
+
+	.auth-subtitle {
+		@apply mt-2 text-center text-sm text-zinc-400;
+	}
+
+	.auth-form {
+		@apply mt-8 space-y-4;
+	}
+
+	.field {
+		@apply block text-left;
+	}
+
+	.field-label {
+		@apply mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500;
+	}
+
 	.inputBox {
-		@apply h-14 w-full rounded-lg border border-gray-700 bg-black bg-transparent text-center text-xl text-white outline-none;
+		@apply h-12 w-full rounded-xl border border-white/10 bg-black/50 px-4 text-base text-white outline-none transition placeholder:text-zinc-600 focus:border-red-500/50 focus:ring-2 focus:ring-red-500/20 disabled:opacity-50;
+	}
+
+	.error-msg {
+		@apply text-center text-sm text-red-400;
+	}
+
+	.btn-primary {
+		@apply w-full rounded-xl bg-red-600 py-3 text-base font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50;
+	}
+
+	.btn-ghost {
+		@apply w-full py-2 text-sm font-medium text-zinc-400 transition hover:text-white disabled:opacity-50;
+	}
+
+	.btn-link {
+		@apply text-sm text-zinc-400 transition hover:text-red-400 disabled:opacity-50;
 	}
 </style>

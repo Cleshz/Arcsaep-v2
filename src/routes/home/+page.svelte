@@ -97,7 +97,7 @@
 
 		tableRecord = resultList;
 
-		leaderboard = resultList.slice(0, 10).map((row: any) => ({
+		leaderboard = resultList.slice(0, 6).map((row: any) => ({
 			username: row.expand?.user?.username ?? 'Unknown',
 			score: row.score ?? 0,
 			token: row.token ?? 0,
@@ -237,7 +237,7 @@
 				<!-- Leaderboard -->
 				<div class="lg:col-span-2">
 					<div
-						class="h-full rounded-2xl border border-white/10 bg-zinc-900/50 p-5 backdrop-blur-md"
+						class=" rounded-2xl border border-white/10 bg-zinc-900/50 p-5 backdrop-blur-md"
 					>
 						<div class="mb-4 flex items-center justify-between">
 							<h2 class="text-lg font-semibold">Leaderboard</h2>
@@ -288,7 +288,7 @@
 			</div>
 
 			<!-- Team -->
-			{#if admins.length > 0}
+			<!-- {#if admins.length > 0}
 				<section class="mt-14">
 					<h2 class="mb-6 text-lg font-semibold text-zinc-300">Team</h2>
 					<div class="flex flex-wrap justify-center gap-8">
@@ -303,7 +303,7 @@
 						{/each}
 					</div>
 				</section>
-			{/if}
+			{/if} -->
 		{/if}
 	</div>
 </div>

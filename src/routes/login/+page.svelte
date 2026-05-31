@@ -5,66 +5,26 @@
 	import SignUp from './SignUp.svelte';
 	import { currentUser, pb } from '$lib/pocketbase';
 
-	let isLogin: boolean = true;
-	export let buttonText: string = 'Sign Up!';
+	let isLogin = true;
 
-	function toggleLogin() {
-		isLogin = !isLogin;
-		if (isLogin == true) {
-			buttonText = 'Sign Up!';
-		} else {
-			buttonText = 'Existing User?';
-		}
-	}
+	$: toggleLabel = isLogin ? "Don't have an account? Sign up" : 'Already have an account? Log in';
 
-	let particlesUrl = 'http://foo.bar/particles.json'; // placeholder, replace it with a real url
-
-	let particlesConfig = {
+	const particlesConfig = {
 		particles: {
-			color: {
-				value: '#ed1c1cff'
-			},
-			links: {
-				enable: true,
-				color: '#ffffffff'
-			},
-			move: {
-				enable: true
-			},
-			number: {
-				value: 120
-			},
-			opacity: {
-				value: 1
-			}
-			// size: {
-			//   value: 4,
-			// },
+			color: { value: '#ed1c1c' },
+			links: { enable: true, color: '#ffffff66' },
+			move: { enable: true },
+			number: { value: 80 },
+			opacity: { value: 0.85 }
 		},
 		interactivity: {
 			events: {
-				onClick: {
-					enable: false,
-					mode: 'push'
-				},
-				onHover: {
-					enable: true,
-					mode: 'repulse'
-				}
+				onClick: { enable: false },
+				onHover: { enable: true, mode: 'repulse' }
 			},
-			modes: {
-				repulse: {
-					distance: 150
-				}
-			}
+			modes: { repulse: { distance: 120 } }
 		},
-		fullScreen: {
-			enable: false
-		}
-	};
-
-	let onParticlesLoaded = (event: any) => {
-		const particlesContainer = event.detail.particles;
+		fullScreen: { enable: false }
 	};
 
 	void particlesInit(async (engine) => {
@@ -72,37 +32,63 @@
 	});
 </script>
 
-<body>
+<div class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-8">
 	<Particles
 		id="tsparticles"
-		class="fixed h-full w-full"
+		class="pointer-events-none fixed inset-0 -z-10 h-full w-full"
 		options={particlesConfig}
-		on:particlesLoaded={onParticlesLoaded}
 	/>
+
+	<div
+		class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(220,38,38,0.2),transparent)]"
+		aria-hidden="true"
+	></div>
+
 	{#if !$currentUser}
-		<div class="h-fit">
+		<a
+			href="/"
+			class="absolute left-6 top-6 text-sm font-semibold text-zinc-400 transition hover:text-white"
+		>
+			← ARCSAEP
+		</a>
+
+		<div class="w-full max-w-md">
 			{#if isLogin}
 				<Login />
 			{:else}
 				<SignUp />
 			{/if}
-		</div>
-		<div class="text-center">
-			<button
-				style="margin-top: 670px;"
-				class="absolute inset-x-0 text-xl font-bold text-white transition-colors duration-300 hover:text-red-600"
-				on:click={toggleLogin}>{buttonText}</button
-			>
+
+			<p class="mt-6 text-center text-sm text-zinc-500">
+				<button
+					type="button"
+					class="font-medium text-zinc-300 underline-offset-4 transition hover:text-red-400 hover:underline"
+					on:click={() => (isLogin = !isLogin)}
+				>
+					{toggleLabel}
+				</button>
+			</p>
 		</div>
 	{:else}
-		<div class="flex h-screen w-screen">
-			<div
-				class="absolute left-0 right-0 m-auto my-72 h-fit w-96 rounded-xl bg-slate-950 py-16 text-center font-bold text-white"
-			>
-				<button class=" bg-slate-950 text-white text-2xl" on:click={() => pb.authStore.clear()}
-					>Logout!</button
+		<div
+			class="w-full max-w-md rounded-2xl border border-white/10 bg-zinc-900/80 p-8 text-center backdrop-blur-md"
+		>
+			<p class="mb-4 text-zinc-400">You're already signed in.</p>
+			<div class="flex flex-col gap-3 sm:flex-row sm:justify-center">
+				<a
+					href="/home"
+					class="rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-500"
 				>
+					Go to home
+				</a>
+				<button
+					type="button"
+					class="rounded-xl border border-white/10 px-5 py-2.5 text-sm font-medium text-zinc-300 transition hover:bg-white/5"
+					on:click={() => pb.authStore.clear()}
+				>
+					Log out
+				</button>
 			</div>
 		</div>
 	{/if}
-</body>
+</div>

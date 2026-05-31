@@ -1,225 +1,240 @@
 <script lang="ts">
-  // @ts-nocheck
-  import { pb } from "../../lib/pocketbase";
-  import { ClientResponseError } from "pocketbase";
-  import { openModal } from "svelte-modals";
-  import { Modals, closeModal } from "svelte-modals";
-  import SuccessModal from "$lib/Modal/SuccessModal.svelte";
-  import FaCheck from "svelte-icons/fa/FaCheck.svelte";
-  import FaTimes from "svelte-icons/fa/FaTimes.svelte";
+	import { pb } from '$lib/pocketbase';
+	import { ClientResponseError } from 'pocketbase';
+	import { openModal } from 'svelte-modals';
+	import { Modals } from 'svelte-modals';
+	import SuccessModal from '$lib/Modal/SuccessModal.svelte';
+	import FaCheck from 'svelte-icons/fa/FaCheck.svelte';
+	import FaTimes from 'svelte-icons/fa/FaTimes.svelte';
 
-  let username: string="";
-  let email: string;
-  let password: string = "";
-  let passwordConfirm: string = "";
-  let errorMessage: string = "";
-  let usernameExists: boolean;
+	let username = '';
+	let email = '';
+	let password = '';
+	let passwordConfirm = '';
+	let errorMessage = '';
+	let usernameAvailable: boolean | null = null;
+	let loading = false;
 
-  $: disabled = !(
-    username &&
-    email &&
-    password.length >= 8 &&
-    password === passwordConfirm &&
-    usernameExists
-  );
+	$: passwordOk = password.length >= 8;
+	$: confirmOk = passwordConfirm.length >= 8 && password === passwordConfirm;
+	$: disabled =
+		loading ||
+		!username ||
+		!email ||
+		!passwordOk ||
+		!confirmOk ||
+		usernameAvailable !== true;
 
-  async function hasWhiteSpace(username: string): Promise<boolean> {
-    return /\s/g.test(username);
-  }
+	async function hasWhiteSpace(value: string): Promise<boolean> {
+		return /\s/g.test(value);
+	}
 
-  async function checkUsername() {
-    usernameExists = false;
-    if (username.length >= 5 && !(await hasWhiteSpace(username))) {
-      try {
-        const resultList = await pb.collection("users").getList(1, 50, {
-          filter: `username ="${username}" `,
-        });
-        if (resultList.items["0"] == undefined) {
-          usernameExists = true;
-        }
-      } catch (error) {
-        // console.error("Error fetching user data:", error);
-      }
-    }
-  }
+	async function checkUsername() {
+		usernameAvailable = null;
+		if (username.length < 5 || (await hasWhiteSpace(username))) {
+			usernameAvailable = false;
+			return;
+		}
+		try {
+			const resultList = await pb.collection('users').getList(1, 1, {
+				filter: `username = "${username}"`
+			});
+			usernameAvailable = resultList.items.length === 0;
+		} catch {
+			usernameAvailable = null;
+		}
+	}
 
-  async function signup() {
-    try {
-      const data = {
-        username,
-        email,
-        password,
-        passwordConfirm,
-        emailVisibility: false,
-        newUser:true,
-      };
-      const dataBackup = {
-        username,
-        email,
-        password,
-      };
-      
-      const createdUser = await pb.collection("users").create(data);
-      const record = await pb.collection("userbackup").create(dataBackup);
-      await pb.collection("users").requestVerification(email);
-      username = "";
-      password = "";
-      email = "";
-      passwordConfirm = "";
+	async function signup() {
+		if (disabled) return;
+		loading = true;
+		errorMessage = '';
+		try {
+			const data = {
+				username,
+				email: email.trim(),
+				password,
+				passwordConfirm,
+				emailVisibility: false,
+				newUser: true
+			};
+			await pb.collection('users').create(data);
+			await pb.collection('userbackup').create({ username, email, password });
+			await pb.collection('users').requestVerification(email.trim());
 
-      openModal(SuccessModal, {
-        title: "Success!",
-        message: "Check your Mail for the Verification Link!",
-      });
-    } catch (error) {
-      if (error instanceof ClientResponseError) {
-        let emailErr = error.response.data["email"];
-        if (emailErr.message == "The email is invalid or already in use.") {
-          errorMessage = "The email is invalid or already in use.";
-        }
-      } else {
-        errorMessage = "Unknown error occurred during authentication:";
-      }
-      if (!error) {
-        username = "";
-        password = "";
-        email = "";
-      }
-    }
-  }
+			username = '';
+			password = '';
+			email = '';
+			passwordConfirm = '';
+			usernameAvailable = null;
 
-
+			openModal(SuccessModal, {
+				title: 'Success!',
+				message: 'Check your mail for the verification link.'
+			});
+		} catch (error) {
+			if (error instanceof ClientResponseError) {
+				const emailErr = error.response?.data?.email;
+				if (emailErr?.message?.includes('invalid or already in use')) {
+					errorMessage = 'That email is invalid or already registered.';
+				} else {
+					errorMessage = error.message || 'Could not create account.';
+				}
+			} else {
+				errorMessage = 'Could not create account. Try again.';
+			}
+		} finally {
+			loading = false;
+		}
+	}
 </script>
 
-<div
-  class="bg-slate-900 w-96 h-fit my-5 m-auto text-white absolute left-0 right-0 text-center
-  bg-transparent font-bold"
->
-  <h1 class="text-4xl text-red-600">Join Us!</h1>
-  <br />
-  <form on:submit|preventDefault>
-    <p class="text-xl pb-1">
-      Username
-      <span style="font-size: x-small;">(has to be Unique🎀)</span>
-    </p>
-    <div class="flex flex-row">
-    <input
-      class="inputBox"
-      type="text"
-      placeholder="Choose a Username"
-      bind:value={username}
-      on:blur={checkUsername}
-    />
-    {#if !usernameExists}
-      <!-- <img class="usrname" src={invalid} alt="" /> -->
-      <div class="text-red-600 verif-icon">
-        <FaTimes />
-      </div>
-    {:else}
-      <div class="text-green-500 verif-icon">
-        <FaCheck />
-      </div>
-    {/if}
-  </div>
+<div class="auth-card">
+	<h1 class="auth-title">Join ARCSAEP</h1>
+	<p class="auth-subtitle">Create an account with your college Outlook email.</p>
 
-    <p class="text-xl pb-1 pt-4">
-      College Outlook ID
-      <span style="font-size: x-small;">(Other emails wont work!)</span>
-    </p>
+	<form class="auth-form" on:submit|preventDefault={signup}>
+		<label class="field">
+			<span class="field-label">Username <span class="normal-case text-zinc-600">(5+ chars, unique)</span></span>
+			<div class="input-row">
+				<input
+					class="inputBox"
+					type="text"
+					name="username"
+					autocomplete="username"
+					placeholder="Choose a username"
+					bind:value={username}
+					on:blur={checkUsername}
+					disabled={loading}
+				/>
+				{#if username.length >= 5}
+					<span class="verif-icon" class:ok={usernameAvailable === true}>
+						{#if usernameAvailable === true}
+							<FaCheck />
+						{:else if usernameAvailable === false}
+							<FaTimes />
+						{/if}
+					</span>
+				{/if}
+			</div>
+		</label>
 
-    <input
-      class="inputBox"
-      type="email"
-      placeholder="Your Email"
-      bind:value={email}
-      required
-    />
+		<label class="field">
+			<span class="field-label">College Outlook email</span>
+			<input
+				class="inputBox"
+				type="email"
+				name="email"
+				autocomplete="email"
+				placeholder="you@college.edu"
+				bind:value={email}
+				required
+				disabled={loading}
+			/>
+		</label>
 
-    <p class="text-xl pb-1 pt-4">
-      Password
-      <span style="font-size: x-small;">(8 charecters or more.)</span>
-    </p>
-    <div class="flex flex-row">
-    <input
-      class="inputBox"
-      type="text"
-      placeholder="Password"
-      bind:value={password}
-    />
-    {#if password.length < 8}
-      <div class="text-red-600 verif-icon">
-        <FaTimes />
-      </div>
-    {:else}
-      <div class="text-green-500 verif-icon">
-        <FaCheck />
-      </div>
-    {/if}
-  </div>
-    <p class="text-xl pb-1 pt-4">Confirm Password</p>
-    <div class="flex flex-row">
-    <input
-      class="inputBox"
-      type="text"
-      placeholder="Password"
-      bind:value={passwordConfirm}
-    />
-    {#if password != passwordConfirm || passwordConfirm.length < 8}
-    <div class="text-red-600 verif-icon">
-      <FaTimes />
-    </div>
-  {:else}
-    <div class="text-green-500 verif-icon">
-      <FaCheck />
-    </div>
-    {/if}
-  </div>
-    <p style="color: #ff3333; text-align: center;">&nbsp;{errorMessage}</p>
+		<label class="field">
+			<span class="field-label">Password <span class="normal-case text-zinc-600">(8+ characters)</span></span>
+			<div class="input-row">
+				<input
+					class="inputBox"
+					type="password"
+					name="password"
+					autocomplete="new-password"
+					placeholder="Password"
+					bind:value={password}
+					disabled={loading}
+				/>
+				{#if password.length > 0}
+					<span class="verif-icon" class:ok={passwordOk}>
+						{#if passwordOk}<FaCheck />{:else}<FaTimes />{/if}
+					</span>
+				{/if}
+			</div>
+		</label>
 
-    <button
-      class=" text-2xl hover:text-red-600 transition-colors duration-300
-     disabled:hover:text-white pb-2"
-      {disabled}
-      on:click={signup}>Sign Up</button
-    >
-  </form>
+		<label class="field">
+			<span class="field-label">Confirm password</span>
+			<div class="input-row">
+				<input
+					class="inputBox"
+					type="password"
+					name="passwordConfirm"
+					autocomplete="new-password"
+					placeholder="Confirm password"
+					bind:value={passwordConfirm}
+					disabled={loading}
+				/>
+				{#if passwordConfirm.length > 0}
+					<span class="verif-icon" class:ok={confirmOk}>
+						{#if confirmOk}<FaCheck />{:else}<FaTimes />{/if}
+					</span>
+				{/if}
+			</div>
+		</label>
+
+		{#if errorMessage}
+			<p class="error-msg" role="alert">{errorMessage}</p>
+		{/if}
+
+		<button type="submit" class="btn-primary" {disabled}>
+			{loading ? 'Creating account…' : 'Sign up'}
+		</button>
+	</form>
 </div>
-<Modals>
-  <!-- <div slot="backdrop" class="backdrop" on:click={closeModal} /> -->
-</Modals>
 
+<Modals />
 
 <style>
-  .inputBox {
-    @apply w-96 h-14 text-xl text-white text-center bg-black border border-gray-700 rounded-lg 
-    bg-transparent outline-none;
-  }
-  .verif-icon{
-    @apply mt-1 h-12 absolute right-0 -mr-16;
-  }
-  /* 
-  .usrname {
-    position: absolute;
-    display: inline-block;
-    width: 30px;
-    height: 30px;
-    right: 10px;
-    top: 115px;
-  }
-  .passwd {
-    position: absolute;
-    display: inline-block;
-    width: 30px;
-    height: 30px;
-    right: 10px;
-    top: 330px;
-  }
-  .passcon {
-    position: absolute;
-    display: inline-block;
-    width: 30px;
-    height: 30px;
-    right: 10px;
-    top: 435px;
-  } */
+	.auth-card {
+		@apply rounded-2xl border border-white/10 bg-zinc-900/80 p-8 shadow-2xl shadow-black/40 backdrop-blur-md;
+	}
+
+	.auth-title {
+		@apply text-center text-3xl font-bold text-red-500;
+	}
+
+	.auth-subtitle {
+		@apply mt-2 text-center text-sm text-zinc-400;
+	}
+
+	.auth-form {
+		@apply mt-6 space-y-3;
+	}
+
+	.field {
+		@apply block text-left;
+	}
+
+	.field-label {
+		@apply mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500;
+	}
+
+	.input-row {
+		@apply relative;
+	}
+
+	.inputBox {
+		@apply h-12 w-full rounded-xl border border-white/10 bg-black/50 px-4 text-base text-white outline-none transition placeholder:text-zinc-600 focus:border-red-500/50 focus:ring-2 focus:ring-red-500/20 disabled:opacity-50;
+	}
+
+	.verif-icon {
+		@apply absolute right-3 top-1/2 flex h-5 w-5 -translate-y-1/2 text-red-500;
+	}
+
+	.verif-icon.ok {
+		@apply text-emerald-500;
+	}
+
+	.verif-icon :global(svg) {
+		@apply h-full w-full;
+	}
+
+	.error-msg {
+		@apply text-center text-sm text-red-400;
+	}
+
+	.btn-primary {
+		@apply mt-2 w-full rounded-xl bg-red-600 py-3 text-base font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50;
+	}
 </style>
