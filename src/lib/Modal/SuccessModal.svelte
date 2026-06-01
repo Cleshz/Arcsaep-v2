@@ -1,53 +1,65 @@
 <script lang="ts">
-  // @ts-ignore
-  import FaCheck from "svelte-icons/fa/FaCheck.svelte";
-  import { closeModal } from "svelte-modals";
-  import { fly, scale } from "svelte/transition";
-  export let isOpen;
-  export let title;
-  export let message;
-  let visible = false;
-  setTimeout(() => (visible = true), 100);
+	// @ts-ignore
+	import FaCheck from 'svelte-icons/fa/FaCheck.svelte';
+	import { closeModal } from 'svelte-modals';
+	import { fade, scale } from 'svelte/transition';
+
+	export let isOpen: boolean;
+	export let title: string;
+	export let message: string;
+
+	let visible = false;
+	setTimeout(() => (visible = true), 100);
 </script>
 
 {#if isOpen}
-  <div
-    role="dialog"
-    class="fixed top-0 flex justify-center items-center left-0 right-0 bottom-0
-    bg-black bg-opacity-40 backdrop-blur-sm duration-50 transition-all"
-    transition:fly|global
-  >
-    <div
-      class="mt-20 min-w-80 rounded-3xl p-4 contents shadow-2xl shadow-black"
-    >
-      {#if visible}
-        <div class="w-20 mx-auto text-green-600" transition:scale>
-          <FaCheck />
-        </div>
-        {:else}
-        <div class="h-20">&nbsp;</div>
-      {/if}
-      <h2 class="text-center text-4xl text-white mb-3 mt-5">{title}</h2>
-      <p class="text-center text-lg text-white mb-6 px-5">{message}</p>
-      <div class="actions text-center">
-        <button
-          class="text-white font-bold w-40 h-10 bg-green-500 mb-3 rounded-md
-          hover:bg-green-400 hover:scale-110"
-          on:click={closeModal}>OK</button
-        >
-      </div>
-    </div>
-  </div>
+	<div
+		role="dialog"
+		aria-modal="true"
+		aria-labelledby="success-modal-title"
+		class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+		transition:fade={{ duration: 150 }}
+	>
+		<div
+			class="modal-card w-full max-w-sm border-emerald-500/20 shadow-2xl shadow-black/50"
+			transition:scale={{ duration: 200, start: 0.95 }}
+		>
+			<div class="flex flex-col items-center px-6 pb-6 pt-8">
+				{#if visible}
+					<div
+						class="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/15 ring-1 ring-emerald-500/30"
+						transition:scale={{ duration: 200 }}
+					>
+						<div class="h-8 w-8 text-emerald-400">
+							<FaCheck />
+						</div>
+					</div>
+				{:else}
+					<div class="mb-5 h-16 w-16" aria-hidden="true"></div>
+				{/if}
+
+				<h2 id="success-modal-title" class="text-center text-xl font-bold text-white">
+					{title}
+				</h2>
+				<p class="mt-2 text-center text-sm leading-relaxed text-zinc-400">{message}</p>
+
+				<button
+					type="button"
+					class="mt-6 w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50"
+					on:click={closeModal}
+				>
+					OK
+				</button>
+			</div>
+		</div>
+	</div>
 {/if}
 
 <style>
-  .contents {
-    background: rgb(10, 1, 32);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    pointer-events: auto;
-    z-index: 10;
-    opacity: 10;
-  }
+	.modal-card {
+		@apply rounded-2xl border bg-zinc-900/95 backdrop-blur-md;
+		display: flex;
+		flex-direction: column;
+		pointer-events: auto;
+	}
 </style>

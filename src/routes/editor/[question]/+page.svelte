@@ -1,9 +1,8 @@
 <script lang="ts">
 	// @ts-nocheck
-	import FaPlay from 'svelte-icons/fa/FaPlay.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import * as monaco from 'monaco-editor';
-	import { currentUser, pb } from '$lib/pocketbase';
+	import { currentUser, pb, judgeLink } from '$lib/pocketbase';
 	import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
 	import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
 	import cssWorker from 'monaco-editor/esm/vs/language/css/css.worker?worker';
@@ -14,17 +13,15 @@
 	import { code as pyCode } from '$lib/languages/py_code';
 	import { code as javaCode } from '$lib/languages/java_code';
 	import { code as cCode } from '$lib/languages/c_code';
-	import { code as cSCode } from '$lib/languages/cS_code'
+	import { code as cSCode } from '$lib/languages/cS_code';
 	import Output from '../Output.svelte';
 	import QuestionLoader from '$lib/Loaders/QuestionLoader.svelte';
 	import CodeRunLoader from '$lib/Loaders/CodeRunLoader.svelte';
 	import SubmissionSuccess from '$lib/Modal/SubmissionSuccess.svelte';
-	import { fade } from 'svelte/transition';
-	import { Modals, closeModal } from 'svelte-modals';
+	import { Modals } from 'svelte-modals';
 	import { openModal } from 'svelte-modals';
 	import Timer from '../timer.svelte';
-
-	//lmaoxD
+	import EditorToolbar from '../EditorToolbar.svelte';
 
 	export let data;
 	let OutputResult: string;
@@ -32,10 +29,12 @@
 	let currentTest: number = 0;
 	let question: string;
 	let questionName: string;
+	let difficultyLabel = '';
 	let success: number = 0;
 	let difficulty: number = 0;
 	const baseValue: number = 250;
 	let submitButtonToggled: boolean = false;
+	let running = false;
 
 	let editorElement: HTMLDivElement;
 	let editor: monaco.editor.IStandaloneCodeEditor;
@@ -46,8 +45,8 @@
 	let showDialog = false;
 	let isNavigatingAway = false;
 
-	function handleChange(event: any) {
-		const { value } = event.target;
+	function handleChange(event: Event) {
+		const { value } = (event.target as HTMLSelectElement);
 		if (value === 'js') loadCode(jsCode, 'javascript', 63);
 		if (value === 'java') loadCode(javaCode, 'java', 62);
 		if (value === 'c') loadCode(cCode, 'c', 50);
@@ -70,28 +69,26 @@
 		questionName = record.name;
 		question = record.problem;
 		testCases = record.testCase;
-		difficulty = record.difficulty === "easy" ? 1 :
-            record.difficulty === "medium" ? 2 :
-            record.difficulty === "hard" ? 3 :
-            record.difficulty === "difficulty" ? 4 : difficulty;
-		console.log(difficulty);
+		difficultyLabel = record.difficulty ?? '';
+		difficulty =
+			record.difficulty === 'easy'
+				? 1
+				: record.difficulty === 'medium'
+					? 2
+					: record.difficulty === 'hard'
+						? 3
+						: record.difficulty === 'difficulty'
+							? 4
+							: difficulty;
 	}
 
 	onMount(async () => {
 		self.MonacoEnvironment = {
 			getWorker: function (_: any, label: string) {
-				if (label === 'json') {
-					return new jsonWorker();
-				}
-				if (label === 'css' || label === 'scss' || label === 'less') {
-					return new cssWorker();
-				}
-				if (label === 'html' || label === 'handlebars' || label === 'razor') {
-					return new htmlWorker();
-				}
-				if (label === 'typescript' || label === 'javascript') {
-					return new tsWorker();
-				}
+				if (label === 'json') return new jsonWorker();
+				if (label === 'css' || label === 'scss' || label === 'less') return new cssWorker();
+				if (label === 'html' || label === 'handlebars' || label === 'razor') return new htmlWorker();
+				if (label === 'typescript' || label === 'javascript') return new tsWorker();
 				return new editorWorker();
 			}
 		};
@@ -102,79 +99,81 @@
 			automaticLayout: true,
 			contextmenu: false,
 			theme: 'vs-dark',
-			fontSize: 18
+			fontSize: 14,
+			minimap: { enabled: true },
+			padding: { top: 12, bottom: 12 },
+			scrollBeyondLastLine: false
 		});
 
-		// Disable pasting using key event detection
 		editor.onKeyDown((event) => {
 			const { keyCode, ctrlKey, metaKey } = event;
-			// Check for common paste shortcuts (Ctrl+V / Cmd+V)
 			if ((keyCode === 33 || keyCode === 52) && (metaKey || ctrlKey)) {
 				event.preventDefault();
-				console.log('Pasting is disabled');
 			}
 		});
 
 		loadCode(pyCode, 'python', 71);
 		getQuestion();
 
-		document.addEventListener('keydown', (event) => {
-        if (event.ctrlKey && event.key === 's') {
-            event.preventDefault();
-            runCode();
-        }
-    });
+		const onKey = (event: KeyboardEvent) => {
+			if (event.ctrlKey && event.key === 's') {
+				event.preventDefault();
+				runCode();
+			}
+		};
+		document.addEventListener('keydown', onKey);
 
-		// Clear reload flag on initial load (not on reload)
-    if (!performance.navigation || performance.navigation.type !== performance.navigation.TYPE_RELOAD) {
-      sessionStorage.removeItem('reloadTriggered');
-    }
+		if (
+			!performance.navigation ||
+			performance.navigation.type !== performance.navigation.TYPE_RELOAD
+		) {
+			sessionStorage.removeItem('reloadTriggered');
+		}
 
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (isNavigatingAway) return; // Skip alert on navigation away
+		const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+			if (isNavigatingAway) return;
+			event.preventDefault();
+			event.returnValue = '';
+			sessionStorage.setItem('reloadTriggered', 'true');
+		};
 
-      event.preventDefault();
-      event.returnValue = ''; // Trigger browser reload alert
-      sessionStorage.setItem('reloadTriggered', 'true');
-    };
+		window.addEventListener('beforeunload', handleBeforeUnload);
 
-    window.addEventListener('beforeunload', handleBeforeUnload);
+		if (
+			sessionStorage.getItem('reloadTriggered') === 'true' &&
+			performance.navigation.type === performance.navigation.TYPE_RELOAD
+		) {
+			sessionStorage.removeItem('reloadTriggered');
+			showDialog = true;
+		}
 
-    // Show dialog only on reload, not after a redirect or regular navigation
-    if (sessionStorage.getItem('reloadTriggered') === 'true' && performance.navigation.type === performance.navigation.TYPE_RELOAD) {
-      sessionStorage.removeItem('reloadTriggered');
-      showDialog = true;
-    }
-
-    onDestroy(() => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-    });
-	
-
+		return () => {
+			document.removeEventListener('keydown', onKey);
+			window.removeEventListener('beforeunload', handleBeforeUnload);
+		};
 	});
 
 	onDestroy(() => {
-		monaco?.editor.getModels().forEach((model) => model.dispose());
+		monaco?.editor.getModels().forEach((m) => m.dispose());
 		editor?.dispose();
 	});
 
 	function confirmNavigation() {
-    showDialog = false;
-	sessionStorage.removeItem('reloadTriggered');
-	isNavigatingAway = true;
-    window.location.href = '/challenges'; // Change this to your desired URL
-	
-  }
+		showDialog = false;
+		sessionStorage.removeItem('reloadTriggered');
+		isNavigatingAway = true;
+		window.location.href = '/challenges';
+	}
 
-  function cancelNavigation() {
-    showDialog = false;
-  }
+	function cancelNavigation() {
+		showDialog = false;
+	}
 
 	async function runBatch(submissions: any) {
 		success = 0;
+		running = true;
 		OutputResult = 'wait';
-		const url =
-			'https://judge.arcsaep.site/submissions/batch?base64_encoded=true&wait=false&fields=*';
+		const url = `${judgeLink}/submissions/batch?base64_encoded=true&wait=false&fields=*`;
 		const options = {
 			method: 'POST',
 			headers: {
@@ -214,7 +213,6 @@
 			if (submissionResult) {
 				let k = 0;
 				submissionResult.submissions.forEach((element) => {
-					console.log(element);
 					testCases[k]['fail'] = element.status.id !== 3;
 
 					if (element.stdout != null) {
@@ -231,10 +229,12 @@
 				if (!testCase.fail) {
 					success += 1;
 				}
-				console.log(success);
 			});
+			testCases = testCases;
 		} catch (error) {
 			console.error(error);
+		} finally {
+			running = false;
 		}
 	}
 
@@ -249,7 +249,7 @@
 	}
 
 	async function getOutput(tokens) {
-		const url = `https://judge.arcsaep.site/submissions/batch?tokens=${tokens}&base64_encoded=true`;
+		const url = `${judgeLink}/submissions/batch?tokens=${tokens}&base64_encoded=true`;
 
 		const options = {
 			method: 'GET',
@@ -260,8 +260,7 @@
 
 		try {
 			const response = await fetch(url, options);
-			const result = await response.json();
-			return result;
+			return await response.json();
 		} catch (error) {
 			console.error('Error fetching submission output:', error);
 			return null;
@@ -275,156 +274,240 @@
 				user: $currentUser.id,
 				attempted: data.question
 			};
-			console.log(userData);
 
 			await pb.collection('history').create(userData);
 			const record = await pb.collection('data').getFirstListItem(`user = "${$currentUser.id}"`);
 			let score = record['score'];
 			let token = record['token'];
 			let dataId = record.id;
-			console.log(dataId);
 
-			//FIX THIS
 			const newData = {
 				user: $currentUser.id,
 				score: score + difficulty * baseValue,
 				token: token + (difficulty * baseValue) / 25
 			};
 
-			const newrecord = await pb.collection('data').update(dataId, newData);
-			console.log('Score Updated Successfully!');
+			await pb.collection('data').update(dataId, newData);
 			openModal(SubmissionSuccess, {
 				title: 'Submission Successful!',
 				message: 'Your answer has been submitted successfully.'
 			});
 		}
 	}
+
+	function difficultyClass(label: string): string {
+		if (label === 'easy') return 'badge-easy';
+		if (label === 'medium') return 'badge-medium';
+		if (label === 'hard') return 'badge-hard';
+		return 'badge-default';
+	}
+
+	$: passedCount = testCases.filter((t) => t.fail === false).length;
+	$: currentCase = testCases[currentTest];
 </script>
-<div class="">
-	{#if difficulty!=0}
-	<div class="absolute p-2 right-64 mr-4">
-		<Timer countdownTime={difficulty*60}/>
-	</div>
+
+<div class="editor-shell flex h-screen max-h-screen flex-col overflow-hidden text-white">
+	<EditorToolbar
+		title={questionName || 'Loading…'}
+		subtitle={questionName ? `${difficultyLabel} · Ctrl+S to run tests` : ''}
+		backHref="/challenges"
+		{running}
+		onRun={runCode}
+		onLanguageChange={handleChange}
+	>
+		<svelte:fragment slot="extra">
+			{#if difficulty !== 0}
+				<Timer countdownTime={difficulty * 60} />
+			{/if}
+			{#if OutputResult && OutputResult !== 'wait' && testCases.length > 0}
+				<span class="hidden rounded-lg border border-white/10 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-400 sm:inline">
+					{passedCount}/{testCases.length} passed
+				</span>
+			{/if}
+		</svelte:fragment>
+	</EditorToolbar>
+
+	{#if showDialog}
+		<div
+			class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+			role="dialog"
+			aria-modal="true"
+		>
+			<div class="w-full max-w-md rounded-2xl border border-white/10 bg-zinc-900 p-6 shadow-2xl">
+				<h2 class="text-lg font-semibold text-white">Leave this challenge?</h2>
+				<p class="mt-2 text-sm text-zinc-400">Your progress on this page may be lost if you continue.</p>
+				<div class="mt-6 flex justify-end gap-3">
+					<button
+						type="button"
+						class="rounded-lg border border-white/10 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-white/5"
+						on:click={cancelNavigation}
+					>
+						Stay
+					</button>
+					<button
+						type="button"
+						class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500"
+						on:click={confirmNavigation}
+					>
+						Go to challenges
+					</button>
+				</div>
+			</div>
+		</div>
 	{/if}
-<h1 class="absolute left-1/2 top-3 text-4xl font-bold text-white">IDE</h1>
 
+	<div class="grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[minmax(260px,32%)_1fr]">
+		<aside
+			class="flex min-h-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-zinc-900/50 backdrop-blur-md"
+		>
+			{#if !questionName}
+				<div class="flex flex-1 items-center justify-center p-6">
+					<QuestionLoader />
+				</div>
+			{:else}
+				<div class="shrink-0 border-b border-white/10 px-4 py-3">
+					<div class="flex flex-wrap items-center gap-2">
+						<h2 class="text-sm font-semibold text-white">{questionName}</h2>
+						{#if difficultyLabel}
+							<span class="difficulty-badge {difficultyClass(difficultyLabel)}">
+								{difficultyLabel}
+							</span>
+						{/if}
+					</div>
+				</div>
+				<div class="min-h-0 flex-1 overflow-auto px-4 py-3">
+					<pre class="whitespace-pre-wrap font-sans text-sm leading-relaxed text-zinc-300">{question}</pre>
+				</div>
+				<p class="shrink-0 border-t border-white/10 px-4 py-2 text-[10px] text-zinc-600">
+					Pasting is disabled in challenge mode.
+				</p>
+			{/if}
+		</aside>
 
-<div class="fixed inset-3 flex h-10 justify-end text-xl">
-	<select
-		class="monaco mr-10 rounded-md border-none px-5 text-lg text-white"
-		on:change={handleChange}
-	>
-		<option value="py">Python</option>
-		<option value="js">JavaScript</option>
-		<option value="java">Java</option>
-		<option value="c">C</option>
-		<option value="c#">C#</option>
-	</select>
-	<button
-		on:click={runCode}
-		class="mr-6 size-10 text-green-500 transition-all delay-75 hover:scale-110 hover:text-green-300"
-		><FaPlay /></button
-	>
-</div>
-{#if showDialog}
-  <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-    <div class="bg-white p-6 rounded-lg shadow-lg max-w-md w-full">
-      <h2 class="text-xl font-semibold mb-4">Confirm Navigation</h2>
-      <p class="mb-6">Your data will be lost. Do you want to continue?</p>
-      <div class="flex justify-end space-x-4">
-        <button 
-          on:click={confirmNavigation} 
-          class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">
-          OK
-        </button>
-      </div>
-    </div>
-  </div>
-{/if}
-<main class="mr-3 grid h-screen grid-cols-[1fr_3fr] gap-3 pb-3 pt-16 text-white">
-	<div class="monaco top-16 h-full w-full rounded-xl p-5">
-		{#if !questionName}
-			<div class="flex h-full w-full items-center justify-center">
-				<QuestionLoader />
-			</div>
-		{:else}
-			<div class="flex h-full w-full flex-col">
-				<h1 class="font-bold text-red-500">Question: {questionName}</h1>
-				<h1 class="mt-4 h-full overflow-auto whitespace-pre-wrap text-sm">{question}</h1>
-			</div>
-		{/if}
-	</div>
-	<div class=" top-16 h-full w-full overflow-auto rounded-xl">
-		<div class="monaco h-4/5 w-full rounded-xl p-5">
+		<div class="flex min-h-0 flex-col gap-3">
 			<div
-				class="h-full flex-grow rounded-2xl"
+				class="min-h-0 flex-1 overflow-hidden rounded-xl border border-white/10 bg-[#1e1e1e]"
 				bind:this={editorElement}
 				on:paste={preventPaste}
 			></div>
-		</div>
-		<div class="monaco col-span-2 mt-3 h-max w-full overflow-y-scroll rounded-xl p-5">
-			<h1>Test Cases</h1>
-			{#if !OutputResult}
-				<h1 class="anton my-10 mt-4 items-center text-center text-2xl text-red-500">
-					Run Program to Test
-				</h1>
-			{:else if OutputResult == 'wait'}
-				<div class="my-10 -mt-10 flex h-full w-full flex-col items-center justify-center">
-					<CodeRunLoader />
-					<h1 class="">Loading...</h1>
+
+			<div
+				class="flex max-h-[42vh] min-h-[180px] shrink-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-zinc-900/50 backdrop-blur-md"
+			>
+				<div class="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-2">
+					<span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Test results</span>
+					{#if success === 6 && !submitButtonToggled}
+						<button
+							type="button"
+							class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
+							on:click={submitOutput}
+						>
+							Submit solution
+						</button>
+					{/if}
 				</div>
-			{:else}
-				<div class="grid h-full min-h-96 grid-cols-4">
-					<div class="col-span-1 h-full">
-						{#key testCases}
-							{#each testCases as { label, fail }, index}
-								<button
-									on:click={() => (currentTest = index)}
-									class={`${
-										fail ? 'testFail' : 'testPass'
-									} ${currentTest === index ? (fail ? 'bg-red-500' : 'bg-green-500') : ''}`}
-								>
-									Test Case: {testCases[index].case}
-								</button>
-							{/each}
-						{/key}
-					</div>
-					<Output
-						input={testCases[currentTest].in}
-						answer={testCases[currentTest].out}
-						output={testCases[currentTest].userOut}
-					/>
+
+				<div class="min-h-0 flex-1 overflow-hidden p-3">
+					{#if !OutputResult}
+						<p class="flex h-full items-center justify-center text-sm text-zinc-500">
+							Run your code to execute all test cases.
+						</p>
+					{:else if OutputResult === 'wait'}
+						<div class="flex h-full flex-col items-center justify-center gap-3">
+							<CodeRunLoader />
+							<p class="text-sm text-zinc-400">Running {testCases.length} test cases…</p>
+						</div>
+					{:else if currentCase}
+						<div class="flex h-full min-h-0 flex-col gap-2">
+							<div class="flex shrink-0 gap-1.5 overflow-x-auto pb-1">
+								{#each testCases as tc, index}
+									<button
+										type="button"
+										class="test-tab
+											{tc.fail === true ? 'test-tab-fail' : tc.fail === false ? 'test-tab-pass' : 'test-tab-pending'}
+											{currentTest === index ? 'test-tab-active' : ''}"
+										on:click={() => (currentTest = index)}
+									>
+										Case {tc.case ?? index + 1}
+									</button>
+								{/each}
+							</div>
+							<div class="min-h-0 flex-1">
+								<Output
+									input={currentCase.in}
+									answer={currentCase.out}
+									output={currentCase.userOut}
+									passed={currentCase.fail === false
+										? true
+										: currentCase.fail === true
+											? false
+											: null}
+								/>
+							</div>
+						</div>
+					{/if}
 				</div>
-				{#if !submitButtonToggled}
-					<button
-						class={`my-2 h-16 w-full rounded-xl font-bold text-white ${success == 6 ? 'bg-green-600 hover:bg-green-500' : 'hidden'} `}
-						on:click={submitOutput}>Submit</button
-					>
-				{/if}
-			{/if}
+			</div>
 		</div>
 	</div>
-</main>
 </div>
-<Modals></Modals>
+
+<Modals />
 
 <style>
-	@import url('https://fonts.googleapis.com/css2?family=Anton+SC&display=swap');
-	.anton {
-		font-family: 'Anton SC', serif;
-		font-weight: 400;
-		font-style: normal;
+	.editor-shell :global(.monaco-editor) {
+		border-radius: 0.75rem;
 	}
-	.monaco {
-		background-color: #1e1e1e;
+
+	.difficulty-badge {
+		@apply rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide;
 	}
-	.testPass {
-		@apply my-1 h-16 w-full rounded-xl border border-green-500 font-bold text-white hover:bg-green-500;
+
+	.badge-easy {
+		@apply bg-emerald-500/20 text-emerald-400;
 	}
-	.testFail {
-		@apply my-1 h-16 w-full rounded-xl border border-red-500 font-bold text-white hover:bg-red-500;
+
+	.badge-medium {
+		@apply bg-amber-500/20 text-amber-400;
 	}
-	body {
-		scrollbar-width: 40px;
+
+	.badge-hard {
+		@apply bg-red-500/20 text-red-400;
+	}
+
+	.badge-default {
+		@apply bg-zinc-700/50 text-zinc-400;
+	}
+
+	.test-tab {
+		@apply shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition;
+	}
+
+	.test-tab-pending {
+		@apply border-white/10 text-zinc-500;
+	}
+
+	.test-tab-pass {
+		@apply border-emerald-500/40 text-emerald-400/90;
+	}
+
+	.test-tab-fail {
+		@apply border-red-500/40 text-red-400/90;
+	}
+
+	.test-tab-active.test-tab-pass {
+		@apply border-emerald-600 bg-emerald-600 text-white;
+	}
+
+	.test-tab-active.test-tab-fail {
+		@apply border-red-600 bg-red-600 text-white;
+	}
+
+	.test-tab-active.test-tab-pending {
+		@apply border-zinc-600 bg-zinc-700 text-white;
+	}
+
+	.test-tab:not(.test-tab-active):hover {
+		@apply bg-white/5;
 	}
 </style>

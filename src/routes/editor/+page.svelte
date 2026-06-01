@@ -1,9 +1,5 @@
 <script lang="ts">
 	// @ts-nocheck
-	import FaPlay from 'svelte-icons/fa/FaPlay.svelte';
-	import FaPencilRuler from 'svelte-icons/fa/FaPencilRuler.svelte';
-	import FaCogs from 'svelte-icons/fa/FaCogs.svelte';
-	import GiSpellBook from 'svelte-icons/gi/GiSpellBook.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import * as monaco from 'monaco-editor';
 	import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
@@ -18,16 +14,19 @@
 	import { code as cCode } from '$lib/languages/c_code';
 	import { code as cSCode } from '$lib/languages/cS_code';
 	import CodeRunLoader from '$lib/Loaders/CodeRunLoader.svelte';
+	import { judgeLink } from '$lib/pocketbase';
+	import EditorToolbar from './EditorToolbar.svelte';
 
 	let OutputResult: string;
 	let lang: number = 100;
+	let running = false;
 
 	let editorElement: HTMLDivElement;
 	let editor: monaco.editor.IStandaloneCodeEditor;
 	let model: monaco.editor.ITextModel;
 
-	function handleChange(event: any) {
-		const { value } = event.target;
+	function handleChange(event: Event) {
+		const { value } = (event.target as HTMLSelectElement);
 		if (value === 'js') loadCode(jsCode, 'javascript', 63);
 		if (value === 'java') loadCode(javaCode, 'java', 62);
 		if (value === 'c') loadCode(cCode, 'c', 50);
@@ -44,18 +43,10 @@
 	onMount(async () => {
 		self.MonacoEnvironment = {
 			getWorker: function (_: any, label: string) {
-				if (label === 'json') {
-					return new jsonWorker();
-				}
-				if (label === 'css' || label === 'scss' || label === 'less') {
-					return new cssWorker();
-				}
-				if (label === 'html' || label === 'handlebars' || label === 'razor') {
-					return new htmlWorker();
-				}
-				if (label === 'typescript' || label === 'javascript') {
-					return new tsWorker();
-				}
+				if (label === 'json') return new jsonWorker();
+				if (label === 'css' || label === 'scss' || label === 'less') return new cssWorker();
+				if (label === 'html' || label === 'handlebars' || label === 'razor') return new htmlWorker();
+				if (label === 'typescript' || label === 'javascript') return new tsWorker();
 				return new editorWorker();
 			}
 		};
@@ -65,38 +56,42 @@
 		editor = monaco.editor.create(editorElement, {
 			automaticLayout: true,
 			theme: 'vs-dark',
-			fontSize: 18
+			fontSize: 14,
+			minimap: { enabled: true },
+			padding: { top: 12, bottom: 12 },
+			scrollBeyondLastLine: false
 		});
 
 		loadCode(pyCode, 'python', 71);
 
-		document.addEventListener('keydown', (event) => {
-        if (event.ctrlKey && event.key === 's') {
-            event.preventDefault();
-            runCode();
-        }
-    });
+		const onKey = (event: KeyboardEvent) => {
+			if (event.ctrlKey && event.key === 's') {
+				event.preventDefault();
+				runCode();
+			}
+		};
+		document.addEventListener('keydown', onKey);
+		return () => document.removeEventListener('keydown', onKey);
 	});
 
 	onDestroy(() => {
-		monaco?.editor.getModels().forEach((model) => model.dispose());
+		monaco?.editor.getModels().forEach((m) => m.dispose());
 		editor?.dispose();
 	});
 
 	async function runCode() {
+		running = true;
 		OutputResult = 'wait';
-		const url = 'http://ec2-13-201-97-68.ap-south-1.compute.amazonaws.com:2358/submissions?base64_encoded=true&wait=false&fields=*';
+		const url = `${judgeLink}/submissions?base64_encoded=true&wait=false&fields=*`;
 		const options = {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
-				// 'x-rapidapi-key': apiKey,
 				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
 			},
 			body: JSON.stringify({
 				language_id: lang,
-				source_code: btoa(editor.getValue()),
-				// stdin: btoa(customInput)
+				source_code: btoa(editor.getValue())
 			})
 		};
 		try {
@@ -114,135 +109,115 @@
 				}
 			}
 			if (submissionResult) {
-				console.log(submissionResult);
 				if (submissionResult.stdout != null) {
 					OutputResult = atob(submissionResult.stdout);
-					console.log(OutputResult);
 				} else {
 					OutputResult = atob(submissionResult.compile_output || submissionResult.stderr);
 				}
 			}
 		} catch (error) {
 			console.error(error);
+			OutputResult = 'Failed to run code. Check your connection and try again.';
+		} finally {
+			running = false;
 		}
 	}
 
 	async function getOutput(tokenId: string) {
-		const url = `http://ec2-13-201-97-68.ap-south-1.compute.amazonaws.com:2358/submissions/${tokenId}?base64_encoded=true&fields=*`;
+		const url = `${judgeLink}/submissions/${tokenId}?base64_encoded=true&fields=*`;
 		const options = {
 			method: 'GET',
 			headers: {
-				// 'x-rapidapi-key': apiKey,
 				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
 			}
 		};
 
 		try {
 			const response = await fetch(url, options);
-			const result = await response.json();
-			return result;
+			return await response.json();
 		} catch (error) {
 			console.error({ error });
 		}
 	}
 </script>
 
-<h1 class="absolute left-1/2 top-3 text-4xl font-bold text-white">IDE</h1>
-<div class="fixed inset-3 flex h-10 justify-end text-xl">
-	<select
-		class="monaco mr-10 appearance-none rounded-md border-none px-5 text-lg text-white"
-		on:change={handleChange}
-	>
-		<option value="py">Python</option>
-		<option value="js">JavaScript</option>
-		<option value="java">Java</option>
-		<option value="c">C</option>
-		<option value="c#">C#</option>
-	</select>
-	<button
-		on:click={runCode}
-		class="mr-6 size-10 text-green-500 transition-all delay-75 hover:scale-110 hover:text-green-300"
-		><FaPlay /></button
-	>
+<div class="editor-shell flex h-screen max-h-screen flex-col overflow-hidden text-white">
+	<EditorToolbar
+		title="Playground"
+		subtitle="Sandbox · Ctrl+S to run"
+		{running}
+		onRun={runCode}
+		onLanguageChange={handleChange}
+	/>
+
+	<div class="grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[280px_1fr]">
+		<aside
+			class="hidden flex-col justify-between rounded-xl border border-white/10 bg-zinc-900/50 p-4 backdrop-blur-md lg:flex"
+		>
+			<div>
+				<p class="text-xs font-semibold uppercase tracking-wider text-red-400/90">Playground</p>
+				<p class="mt-2 text-sm leading-relaxed text-zinc-400">
+					Experiment with code in a sandbox. Pick a language, write your program, and run it against
+					Judge0.
+				</p>
+				<ul class="mt-4 space-y-2 text-xs text-zinc-500">
+					<li class="flex gap-2"><span class="text-red-500">▸</span> No stdin in playground mode</li>
+					<li class="flex gap-2"><span class="text-red-500">▸</span> stdout / errors show below</li>
+					<li class="flex gap-2"><span class="text-red-500">▸</span> <kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">S</kbd> to run</li>
+				</ul>
+			</div>
+			<a
+				href="/challenges"
+				class="mt-4 block rounded-lg border border-white/10 py-2 text-center text-xs font-medium text-zinc-400 transition hover:border-red-500/30 hover:text-white"
+			>
+				Solve challenges →
+			</a>
+		</aside>
+
+		<div class="flex min-h-0 flex-col gap-3">
+			<div
+				class="min-h-0 flex-1 overflow-hidden rounded-xl border border-white/10 bg-[#1e1e1e] shadow-inner"
+				bind:this={editorElement}
+			></div>
+
+			<div
+				class="flex max-h-[38vh] min-h-[140px] shrink-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-zinc-900/50 backdrop-blur-md"
+			>
+				<div class="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-2">
+					<span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Output</span>
+					{#if OutputResult && OutputResult !== 'wait'}
+						<button
+							type="button"
+							class="text-xs text-zinc-500 hover:text-white"
+							on:click={() => (OutputResult = '')}
+						>
+							Clear
+						</button>
+					{/if}
+				</div>
+				<div class="min-h-0 flex-1 overflow-auto p-4">
+					{#if !OutputResult}
+						<p class="text-center text-sm text-zinc-500">Run your program to see output here.</p>
+					{:else if OutputResult === 'wait'}
+						<div class="flex flex-col items-center justify-center gap-3 py-6">
+							<CodeRunLoader />
+							<p class="text-sm text-zinc-400">Executing…</p>
+						</div>
+					{:else}
+						<pre class="whitespace-pre-wrap font-mono text-sm leading-relaxed text-zinc-200">{OutputResult}</pre>
+					{/if}
+				</div>
+			</div>
+		</div>
+	</div>
 </div>
 
-<main class="mr-3 grid h-screen grid-cols-[1fr_3fr] gap-3 pb-3 pt-16 text-white">
-	<div class=" top-16 h-full w-full">
-		<div class="monaco h-full rounded-xl p-5">
-			<h1 class="text-center font-extrabold text-red-500">Playground</h1>
-			<div class="grid grid-rows-3 h-full w-full flex-col items-center justify-center space-y-5 py-5">
-				<div class="flex w-full items-center justify-center rounded-xl px-10">
-					<div style="color: #ea3049;" class="flex items-center h-40">
-						<FaPencilRuler />
-					</div>
-					<h1 class="anton ml-5 text-center text-4xl">Create</h1>
-				</div>
-				<div class="flex w-full items-center justify-center rounded-xl px-10 ">
-					<h1 class="anton mr-5 text-center text-4xl">TEST</h1>
-					<div style="color: #4c89b3;" class="flex items-center h-40">
-						<FaCogs />
-					</div>
-				</div>
-				<div class="flex w-full items-center justify-center rounded-xl px-10">
-					<div style="color: #ffe106;" class="flex items-center h-40">
-						<GiSpellBook />
-					</div>
-					<h1 class="anton ml-5 text-center text-4xl">Learn</h1>
-				</div>
-			</div>
-		</div>
-		<!-- <div class="monaco mt-3 h-max w-full overflow-y-scroll rounded-xl p-5">
-			<h1 class="">Custom Input</h1>
-			<textarea
-				bind:value={customInput}
-				class="mt-4 w-full resize-none items-center bg-transparent text-2xl outline-none"
-			></textarea>
-		</div> -->
-
-		<!-- <div class="flex w-full items-center justify-center rounded-xl px-10 ">
-				<h1 class="anton mr-5 text-center text-4xl">TEST</h1>
-				<div style="color: #4c89b3;" class="flex items-center">
-					<FaCogs />
-				</div>
-			</div>
-			<div class="flex w-full items-center justify-center rounded-xl px-10 ">
-				<div style="color: #ffe106;" class="flex items-center">
-					<GiSpellBook />
-				</div>
-				<h1 class="anton ml-5 text-center text-4xl">Learn</h1>
-			</div> -->
-	</div>
-	<div class=" top-16 h-full w-full overflow-auto rounded-xl">
-		<div class="monaco h-4/5 w-full rounded-xl p-5">
-			<div class="h-full flex-grow rounded-2xl" bind:this={editorElement}></div>
-		</div>
-		<div class="monaco col-span-2 mt-3 h-max w-full overflow-y-scroll rounded-xl p-5">
-			<h1 class="">Output</h1>
-
-			{#if !OutputResult}
-				<h1 class="anton my-10 mt-4 items-center text-center text-2xl text-red-500">
-					Run Program to Test
-				</h1>
-			{:else if OutputResult == 'wait'}
-				<div class="my-10 -mt-10 flex h-full w-full flex-col items-center justify-center">
-					<CodeRunLoader />
-					<h1 class="">Loading...</h1>
-				</div>
-			{:else}
-				<h1 class="my-8 h-full overflow-hidden whitespace-pre-wrap">{OutputResult}</h1>
-			{/if}
-		</div>
-	</div>
-</main>
-
 <style>
-	@import url('https://fonts.googleapis.com/css2?family=Anton+SC&display=swap');
-	.monaco {
-		background-color: #1e1e1e;
+	.editor-shell :global(.monaco-editor) {
+		border-radius: 0.75rem;
 	}
-	.anton {
-		font-family: 'Anton SC', serif;
-		font-weight: 400;
-		font-style: normal;
+
+	.kbd {
+		@apply rounded border border-white/10 bg-zinc-800 px-1 py-0.5 font-mono text-[10px] text-zinc-400;
 	}
 </style>

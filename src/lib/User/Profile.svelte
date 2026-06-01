@@ -6,15 +6,13 @@
   import { currentUser, pb, pbLink } from "../pocketbase";
   import { ClientResponseError } from "pocketbase";
   import { onMount } from "svelte";
-  import { fade } from "svelte/transition";
-  import { Modals, closeModal } from "svelte-modals";
+  import { Modals } from "svelte-modals";
   import { openModal } from "svelte-modals";
   import SuccessModal from "$lib/Modal/SuccessModal.svelte";
   import FailModal from "$lib/Modal/FailModal.svelte";
 	import SimpleLoader from "$lib/Loaders/SimpleLoader.svelte";
 
   let avatar: string;
-  // let displayName: string;
   let userName: string;
   let pronoun: string;
   let bOptions = [
@@ -39,20 +37,15 @@
   
 
   async function getUserData() {
-    // const record = await pb.collection("users").getOne($currentUser.id);
     const record = await pb.collection('users').getFirstListItem(`username='${$currentUser.username}'`, {
       expand: 'team',
     });
     avatar = record["avatar"];
-    // displayName = record["name"];
     userName = record["username"];
     pronoun = record["pronouns"];
     batch = record["batch"];
     const date = record["created"];
     team = record.expand?.team.teamname
-    // console.log(record.expand.team.teamname)
-    
-
 
     const utcTime = new Date(date).toLocaleString("en-UK", {
       timeZone: "Asia/Kolkata",
@@ -68,8 +61,6 @@
 
     disabled = true;
   }
-
-
 
   const showPreview = (event: any) => {
     const files = event.target.files;
@@ -91,24 +82,22 @@
       data = {
         avatar: file,
         username: userName,
-        // name: displayName,
         batch,
         pronouns: pronoun,
       };
       disabled = true;
-      const record = await pb.collection("users").update($currentUser.id, data);
+      await pb.collection("users").update($currentUser.id, data);
 
       openModal(SuccessModal, {
         title: "Success!",
-        message: "Changes have been Saved!",
+        message: "Changes have been saved.",
       });
     } catch (error) {
       if (error instanceof ClientResponseError) {
         try {
           let nameError = error.response.data.username.message;
-          // console.log(nameError);
           openModal(FailModal, {
-            title: "Failed!",
+            title: "Failed",
             message: nameError,
           });
         } catch (err) {}
@@ -117,8 +106,8 @@
             error.response.data.avatar.code == "validation_invalid_mime_type"
           ) {
             openModal(FailModal, {
-              title: "Failed!",
-              message: "Invalid file format! Only jpg/png!",
+              title: "Failed",
+              message: "Invalid file format. Only JPG or PNG are allowed.",
             });
           }
           getUserData();
@@ -138,14 +127,10 @@
         const resultList = await pb
           .collection("users")
           .getFirstListItem(`username ="${userName}"`);
-        // console.log(resultList);
         if (resultList.items == undefined) {
           usernameExists = false;
         }
-      } catch (error) {
-        // console.error("Error fetching user data:", error);
-      }
-      // console.log(usernameExists);
+      } catch (error) {}
     }
   }
 
@@ -154,60 +139,40 @@
   });
 </script>
 
-<div class="container flex">
-  <div class="profile w-2/5">
-    <div class="Username mb-8">
+<div class="flex flex-col gap-10 xl:flex-row xl:gap-12">
+  <div class="min-w-0 flex-1 space-y-6">
+    <div class="field">
       <p class="label">Username</p>
-      <input
-        class="inputBox"
-        bind:value={userName}
-        on:blur={checkUsername}
-        on:input={() => (disabled = false)}
-      />
-      {#if !usernameExists}
-        <!-- svelte-ignore a11y-missing-attribute -->
-        <div class="text-red-600 usrname">
-          <FaTimes />
-        </div>
-      {:else}
-        <div class="text-green-600 usrname">
-          <FaCheck />
-        </div>
-      {/if}
+      <div class="input-wrap">
+        <input
+          class="inputBox"
+          bind:value={userName}
+          on:blur={checkUsername}
+          on:input={() => (disabled = false)}
+        />
+        <span class="input-icon {usernameExists ? 'text-emerald-400' : 'text-red-400'}">
+          {#if !usernameExists}
+            <FaTimes />
+          {:else}
+            <FaCheck />
+          {/if}
+        </span>
+      </div>
     </div>
 
-    <div class="border-b-gray-800 border-spacing-5 w-96 border-b"></div>
-
-    <!-- <div class="Display mb-8 mt-5">
-      <p class="label">Hackerrank Name</p>
-      <div class="inputBox">{displayName}</div>
-    </div> -->
-
-    <div class="border-b-gray-800 border-spacing-5 w-96 border-b"></div>
-
-    <div class="Pronouns mb-8 mt-5">
+    <div class="field">
       <p class="label">Pronouns</p>
       <input
-        class="inputBox"
+        class="inputBox w-full"
         bind:value={pronoun}
         on:input={() => (disabled = false)}
       />
     </div>
 
-    <div class="border-b-gray-800 border-spacing-5 w-96 border-b"></div>
-
-    <!-- <div class="Batch mb-8 mt-5">
-      <p class="label">Batch</p>
-      <input
-        class="inputBox"
-        bind:value={batch}
-        on:input={() => (disabled = false)}
-      />
-    </div> -->
-    <div class="Batch mb-8 mt-7">
+    <div class="field">
       <p class="label">Batch</p>
       <select
-        class="inputBox"
+        class="inputBox w-full"
         bind:value={batch}
         on:input={() => (disabled = false)}
       >
@@ -217,78 +182,82 @@
       </select>
     </div>
   </div>
-  <div class="profile w-96 ml-8">
-    <h1 class="text-white font-bold ml-2 mb-5">Preview</h1>
 
-    <div
-      class="preview text-white w-full py-10 px-8 bg-primary rounded-2xl p-5
-    shadow-xl shadow-slate-900 h-72"
-    >    {#if !userName}
-    <SimpleLoader/>
-  {:else}
-      <div class="flex">
-        <div class="relative inline-block">
-          <label for="avatar">
-            <img
-              class="avatar w-28 h-28 rounded-full bg-slate-900 shadow-black shad"
-              src={avatarLink}
-              alt="avatar"
-              id="avatar-preview"
-            />
+  <div class="w-full shrink-0 xl:w-80">
+    <p class="label mb-4">Preview</p>
 
-            <div
-              class="absolute top-0 left-0 bg-black bg-opacity-0 hover:bg-opacity-40 rounded-full"
-            >
-              <div class="w-28 p-7 hover:opacity-100 opacity-0 cursor-pointer">
-                <FaPencilAlt />
-              </div>
-            </div>
-          </label>
-          <input
-            type="file"
-            accept="image/*"
-            id="avatar"
-            hidden
-            value=""
-            on:change={showPreview}
-          />
+    <div class="preview-card">
+      {#if !userName}
+        <div class="flex justify-center py-12">
+          <SimpleLoader/>
         </div>
-        <ul class="ml-5 space-y-2 h-40 cursor-default">
-          <li class="text-xl font-extrabold">{userName}</li>
-          <!-- <li class="text-sm font-bold">#{displayName}</li> -->
-          <li>{pronoun}</li>
-          <li>{batch}</li>
-          <li class="text-cyan-300 font-extrabold">{team}</li>
-          <br />
-        </ul>
-      </div>
-      <div
-        class="border-b-gray-500 border-spacing-5 w-full border-b-2 mb-2"
-      ></div>
-      <ul class="cursor-default">
-        <li class="text-sm font-bold">Joined on</li>
-        <li>{joinDate}</li>
-      </ul> 
+      {:else}
+        <div class="flex gap-4">
+          <div class="relative shrink-0">
+            <label for="avatar" class="block cursor-pointer">
+              <img
+                class="h-24 w-24 rounded-2xl border border-white/10 bg-zinc-800 object-cover ring-2 ring-red-500/20"
+                src={avatarLink}
+                alt="Avatar preview"
+                id="avatar-preview"
+              />
+              <div
+                class="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/0 transition hover:bg-black/50"
+              >
+                <div class="p-3 text-white opacity-0 transition hover:opacity-100">
+                  <FaPencilAlt />
+                </div>
+              </div>
+            </label>
+            <input
+              type="file"
+              accept="image/*"
+              id="avatar"
+              hidden
+              value=""
+              on:change={showPreview}
+            />
+          </div>
+          <ul class="min-w-0 space-y-1.5 text-sm">
+            <li class="truncate text-lg font-bold text-white">{userName}</li>
+            <li class="text-zinc-400">{pronoun}</li>
+            <li class="text-zinc-400">{batch}</li>
+            {#if team}
+              <li class="font-semibold text-red-400/90">{team}</li>
+            {/if}
+          </ul>
+        </div>
+
+        <div class="my-4 border-t border-white/10"></div>
+
+        <div class="text-sm">
+          <p class="font-medium text-zinc-500">Joined on</p>
+          <p class="mt-0.5 text-zinc-300">{joinDate}</p>
+        </div>
       {/if}
     </div>
-   
-    <div class="flex gap-5 opacity-100">
+
+    <div
+      class="mt-4 flex gap-3 transition-opacity duration-200"
+      class:opacity-0={disabled}
+      class:pointer-events-none={disabled}
+    >
       <button
-        class={`text-white font-bold bg-green-700 w-1/2 h-16 mt-10 rounded-lg
-    hover:bg-green-600 ${disabled == false ? "opacity-100" : "opacity-0"}`}
+        type="button"
+        class="btn-primary flex-1"
         {disabled}
         on:click={uploadChanges}
       >
-        Save Changes</button
-      >
+        Save changes
+      </button>
       <button
-        on:click={getUserData}
-        class={`text-white font-bold bg-red-800 w-1/2 h-16 mt-10 rounded-lg
-  hover:bg-red-600 ${disabled == false ? "opacity-100" : "opacity-0"}`}
+        type="button"
+        class="btn-secondary flex-1"
         {disabled}
+        on:click={getUserData}
       >
-        Discard Changes</button
-      >
+        Discard
+      </button>
     </div>
   </div>
 </div>
@@ -296,18 +265,34 @@
 
 <style>
   .label {
-    @apply font-extrabold pb-3 text-gray-200;
+    @apply text-xs font-medium uppercase tracking-wider text-zinc-500;
+  }
+
+  .field {
+    @apply space-y-2;
+  }
+
+  .input-wrap {
+    @apply relative;
   }
 
   .inputBox {
-    @apply bg-primary rounded-md p-2 w-96 outline-none text-white;
+    @apply w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-white outline-none transition placeholder:text-zinc-600 focus:border-red-500/40 focus:ring-1 focus:ring-red-500/30;
   }
-  .usrname {
-    position: absolute;
-    display: inline-block;
-    width: 30px;
-    height: 30px;
-    left: 650px;
-    top: 228px;
+
+  .input-icon {
+    @apply absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2;
+  }
+
+  .preview-card {
+    @apply rounded-2xl border border-white/10 bg-black/30 p-5;
+  }
+
+  .btn-primary {
+    @apply rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-secondary {
+    @apply rounded-xl border border-white/10 bg-zinc-800/80 px-4 py-2.5 text-sm font-semibold text-zinc-200 transition hover:border-red-500/30 hover:bg-red-500/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-50;
   }
 </style>

@@ -3,6 +3,7 @@
 	import { currentUser, pb, pbLink } from '$lib/pocketbase';
 	import AdminCard from '$lib/User/AdminCard.svelte';
 	import SimpleLoader from '$lib/Loaders/SimpleLoader.svelte';
+	import { FEATURES } from '$lib/features';
 
 	type LeaderEntry = {
 		username: string;
@@ -21,50 +22,58 @@
 	let admins: typeof tableRecord = [];
 	let tableRecord: any[] = [];
 
-	const quickLinks = [
+	const allQuickLinks = [
 		{
 			href: '/challenges',
 			title: 'Challenges',
 			desc: 'Solve problems and earn points',
 			accent: 'from-red-600/20 to-red-900/10',
-			border: 'border-red-500/30 hover:border-red-400'
+			border: 'border-red-500/30 hover:border-red-400',
+			enabled: true
 		},
 		{
 			href: '/editor',
 			title: 'Editor',
 			desc: 'Write and run code in-browser',
 			accent: 'from-violet-600/20 to-violet-900/10',
-			border: 'border-violet-500/30 hover:border-violet-400'
+			border: 'border-violet-500/30 hover:border-violet-400',
+			enabled: true
 		},
 		{
 			href: '/store',
 			title: 'Store',
 			desc: 'Redeem tokens for rewards',
 			accent: 'from-amber-600/20 to-amber-900/10',
-			border: 'border-amber-500/30 hover:border-amber-400'
+			border: 'border-amber-500/30 hover:border-amber-400',
+			enabled: FEATURES.store
 		},
 		{
 			href: '/events',
 			title: 'Events',
 			desc: 'Competitions and announcements',
 			accent: 'from-sky-600/20 to-sky-900/10',
-			border: 'border-sky-500/30 hover:border-sky-400'
+			border: 'border-sky-500/30 hover:border-sky-400',
+			enabled: FEATURES.events
 		},
 		{
 			href: '/chat',
 			title: 'Chat',
 			desc: 'Talk with the community',
 			accent: 'from-emerald-600/20 to-emerald-900/10',
-			border: 'border-emerald-500/30 hover:border-emerald-400'
+			border: 'border-emerald-500/30 hover:border-emerald-400',
+			enabled: true
 		},
 		{
 			href: '/analysis',
 			title: 'Analysis',
 			desc: 'Stats, batches, and trends',
 			accent: 'from-fuchsia-600/20 to-fuchsia-900/10',
-			border: 'border-fuchsia-500/30 hover:border-fuchsia-400'
+			border: 'border-fuchsia-500/30 hover:border-fuchsia-400',
+			enabled: true
 		}
 	];
+
+	$: quickLinks = allQuickLinks.filter((link) => link.enabled);
 
 	$: displayName = $currentUser?.username?.split('_').join(' ') ?? 'Coder';
 	$: avatarUrl = $currentUser?.avatar
@@ -207,12 +216,12 @@
 				<div class="lg:col-span-3">
 					<div class="mb-4 flex items-center justify-between">
 						<h2 class="text-lg font-semibold text-white">Jump in</h2>
-						<a
+						<!-- <a
 							href="/challenges"
 							class="text-sm font-medium text-red-400 transition hover:text-red-300"
 						>
 							Start solving →
-						</a>
+						</a> -->
 					</div>
 					<div class="grid gap-3 sm:grid-cols-2">
 						{#each quickLinks as link}

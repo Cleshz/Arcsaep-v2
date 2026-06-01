@@ -1,6 +1,6 @@
 <script lang="ts">
   import { currentUser, pb } from "../pocketbase";
-  import { Modals, closeModal } from "svelte-modals";
+  import { Modals } from "svelte-modals";
   import { openModal } from "svelte-modals";
   import Confirmation from "$lib/Modal/Confirmation.svelte";
 
@@ -8,56 +8,63 @@
   let message: string = "";
 
   async function deleteAccount() {
-    // await pb.collection("users").delete(`${$currentUser.id}`);
     openModal(Confirmation, {
         title: `Type "Confirm" to Delete?`,
-        
       });
   }
 
   async function resetPassword() {
     await pb.collection("users").requestPasswordReset(email);
-    message = "Check your Mail for the Reset Link!";
-    // setTimeout(message="",12000);
+    message = "Check your email for the reset link.";
   }
-
 </script>
 
-<div class="security w-3/5">
-  <div class="email mb-8">
+<div class="max-w-md space-y-8">
+  <div class="field">
     <p class="label">Email</p>
-    <input class="inputBox pointer-events-none" value={email} />
+    <input class="inputBox pointer-events-none opacity-80" value={email} readonly />
   </div>
 
-  <div class="border-b-gray-800 border-spacing-5 w-96 border-b"></div>
-
-  <div class="changePass mb-8 mt-8">
-    <p class="label">Change Password</p>
-    <button
-      class="rounded-md p-2 w-52 outline-none text-white bg-red-700"
-      on:click={resetPassword}>Change / Reset Password</button
-    >
-    <p class="text-green-600 mt-3">{message} &nbsp;</p>
+  <div class="field">
+    <p class="label">Change password</p>
+    <button type="button" class="btn-action" on:click={resetPassword}>
+      Send reset link
+    </button>
+    {#if message}
+      <p class="mt-3 text-sm text-emerald-400/90">{message}</p>
+    {/if}
   </div>
 
-  <div class="border-b-gray-800 border-spacing-5 w-96"></div>
-
-  <div class="changePass mb-8 mt-5">
-    <p class="label">Delete Account</p>
-    <button
-      class="rounded-md p-2 w-52 outline-none text-white bg-red-700"
-      on:click={deleteAccount}>Delete Account</button
-    >
+  <div class="rounded-2xl border border-red-500/20 bg-red-500/5 p-5">
+    <p class="label text-red-400/90">Danger zone</p>
+    <p class="mt-1 text-sm text-zinc-400">
+      Permanently delete your account and all associated data.
+    </p>
+    <button type="button" class="btn-danger mt-4" on:click={deleteAccount}>
+      Delete account
+    </button>
   </div>
 </div>
 <Modals></Modals>
 
 <style>
   .label {
-    @apply font-extrabold pb-3 text-gray-200;
+    @apply text-xs font-medium uppercase tracking-wider text-zinc-500;
+  }
+
+  .field {
+    @apply space-y-2;
   }
 
   .inputBox {
-    @apply bg-primary rounded-md p-2 w-96 outline-none text-white;
+    @apply w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-white outline-none;
+  }
+
+  .btn-action {
+    @apply rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-500;
+  }
+
+  .btn-danger {
+    @apply rounded-xl border border-red-500/40 bg-red-600/20 px-4 py-2.5 text-sm font-semibold text-red-200 transition hover:bg-red-600/40 hover:text-white;
   }
 </style>

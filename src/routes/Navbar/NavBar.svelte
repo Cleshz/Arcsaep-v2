@@ -16,6 +16,7 @@
 	import FaSignOutAlt from 'svelte-icons/fa/FaSignOutAlt.svelte';
 	import FaFacebookMessenger from 'svelte-icons/fa/FaFacebookMessenger.svelte';
 	import FaCode from 'svelte-icons/fa/FaCode.svelte';
+	import { FEATURES } from '$lib/features';
 
 	let multiplier = 1;
 	let streak = 0;
@@ -55,15 +56,17 @@
 		getStreak();
 	});
 
-	const items = [
-		{ href: '/home', icon: FaHome, text: 'Home' },
-		{ href: '/challenges', icon: FaRunning, text: 'Challenges' },
-		{ href: '/editor', icon: FaCode, text: 'Editor' },
-		{ href: '/events', icon: FaCalendarAlt, text: 'Events' },
-		{ href: '/store', icon: FaStoreAlt, text: 'Store' },
-		{ href: '/chat', icon: FaFacebookMessenger, text: 'Chat' },
-		{ href: '/analysis', icon: TiEye, text: 'Analysis' }
+	const allNavItems = [
+		{ href: '/home', icon: FaHome, text: 'Home', enabled: true },
+		{ href: '/challenges', icon: FaRunning, text: 'Challenges', enabled: true },
+		{ href: '/editor', icon: FaCode, text: 'Editor', enabled: true },
+		{ href: '/events', icon: FaCalendarAlt, text: 'Events', enabled: FEATURES.events },
+		{ href: '/store', icon: FaStoreAlt, text: 'Store', enabled: FEATURES.store },
+		{ href: '/chat', icon: FaFacebookMessenger, text: 'Chat', enabled: true },
+		{ href: '/analysis', icon: TiEye, text: 'Analysis', enabled: true }
 	];
+
+	$: items = allNavItems.filter((item) => item.enabled);
 </script>
 
 <aside
@@ -106,7 +109,7 @@
 			triggeredBy="#nav-user"
 			trigger="click"
 			placement="right"
-			class="!w-64 !rounded-2xl !border !border-white/10 !bg-zinc-900/95 !p-0 !shadow-2xl !shadow-black/50 backdrop-blur-xl"
+			class="!w-80 !rounded-2xl !border !border-white/10 !bg-zinc-900/95 !p-0 !shadow-2xl !shadow-black/50 backdrop-blur-xl"
 			transition={slide}
 		>
 			<div class="p-4">
