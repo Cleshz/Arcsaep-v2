@@ -1,67 +1,60 @@
 <script lang="ts">
-  import { pbLink, currentUser } from "../pocketbase";
-  export let userid: string = "";
-  export let avatar: string = "";
-  export let username: string = "username";
-  export let batch: string = "batch";
-  export let pronouns: string = "";
-  export let created: string = "";
-  export let search: string = "";
-  export let score: string = "0";
+	import { pbLink } from '../pocketbase';
 
-  let joinDate: string;
-  let avatarLink = "";
+	export let userid = '';
+	export let avatar = '';
+	export let username = 'username';
+	export let batch = 'batch';
+	export let pronouns = '';
+	export let created = '';
+	export let score: number | string = 0;
 
-  if (avatar == "") {
-    avatarLink = `https://api.dicebear.com/8.x/identicon/svg?seed=${username}`;
-  } else {
-    avatarLink = `${pbLink}/api/files/_pb_users_auth_/${userid}/${avatar}`;
-  }
-  const utcTime = new Date(created).toLocaleString("en-UK", {
-    timeZone: "Asia/Kolkata",
-  });
-  const istTime = utcTime.split(", ");
-  joinDate = istTime[0];
+	$: displayName = username?.split('_').join(' ') ?? username;
+
+	$: avatarLink =
+		avatar === ''
+			? `https://api.dicebear.com/8.x/identicon/svg?seed=${username}`
+			: `${pbLink}/api/files/_pb_users_auth_/${userid}/${avatar}`;
+
+	$: joinDate = (() => {
+		if (!created) return '—';
+		const utcTime = new Date(created).toLocaleString('en-UK', {
+			timeZone: 'Asia/Kolkata'
+		});
+		return utcTime.split(', ')[0];
+	})();
 </script>
 
-{#if username.toLowerCase().includes(search.toLowerCase())}
-  <div class="profile w-96 ml-8 flex">
-    <div
-      class="preview text-white w-full py-10 px-8 bg-primary rounded-2xl p-5
-    shadow-xl shadow-slate-900"
-    >
-      <div class="flex">
-        <div class="relative inline-block">
-          <label for="avatar">
-            <img
-              class="avatar w-28 h-28 rounded-full bg-slate-900 shadow-black shad"
-              src={avatarLink}
-              alt="avatar"
-              id="avatar-preview"
-            />
+<article
+	class="user-card rounded-2xl border border-white/10 bg-zinc-900/60 p-5 backdrop-blur-sm transition duration-200 hover:border-white/20 hover:bg-zinc-900/80"
+>
+	<div class="flex gap-4">
+		<img
+			class="h-16 w-16 shrink-0 rounded-xl border border-white/10 bg-zinc-800 object-cover ring-2 ring-red-500/15"
+			src={avatarLink}
+			alt=""
+		/>
+		<div class="min-w-0 flex-1">
+			<h3 class="truncate text-lg font-bold text-white">{displayName}</h3>
+			{#if pronouns}
+				<p class="truncate text-sm text-zinc-400">{pronouns}</p>
+			{/if}
+			{#if batch}
+				<p class="mt-0.5 truncate text-xs text-zinc-500">{batch}</p>
+			{/if}
+		</div>
+	</div>
 
-            <div
-              class="absolute top-0 left-0 bg-black bg-opacity-0 hover:bg-opacity-40 rounded-full"
-            ></div>
-          </label>
-        </div>
-        <ul class="ml-5 space-y-2 h-40 cursor-default">
-          <li class="text-xl font-extrabold">{username}</li>
-          <li>{pronouns}</li>
-          <li>{batch}</li>
-          <br />
-        </ul>
-      </div>
-      <div
-        class="border-b-gray-500 border-spacing-5 w-full border-b-2 mb-2"
-      ></div>
-      <div class="flex flex-row">
-        <ul class="cursor-default w-80">
-          <li class="text-sm font-bold">Joined on</li>
-          <li>{joinDate}</li>
-        </ul>
-        <div class="cursor-default text-sm"><span class="font-bold">Score </span>{score}</div>
-      </div>
-    </div>
-  </div>
-{/if}
+	<div class="mt-4 border-t border-white/10 pt-4">
+		<div class="flex items-end justify-between gap-3">
+			<div>
+				<p class="text-xs font-medium uppercase tracking-wider text-zinc-500">Joined</p>
+				<p class="mt-0.5 text-sm text-zinc-300">{joinDate}</p>
+			</div>
+			<div class="text-right">
+				<p class="text-xs font-medium uppercase tracking-wider text-zinc-500">Score</p>
+				<p class="mt-0.5 text-xl font-bold tabular-nums text-red-400">{score}</p>
+			</div>
+		</div>
+	</div>
+</article>
