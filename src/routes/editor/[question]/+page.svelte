@@ -3,6 +3,7 @@
 	import { onDestroy, onMount } from 'svelte';
 	import * as monaco from 'monaco-editor';
 	import { currentUser, pb, judgeLink } from '$lib/pocketbase';
+	import { streakFieldsForSolve } from '$lib/streak';
 	import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
 	import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
 	import cssWorker from 'monaco-editor/esm/vs/language/css/css.worker?worker';
@@ -275,16 +276,24 @@
 				attempted: data.question
 			};
 
-			await pb.collection('history').create(userData);
 			const record = await pb.collection('data').getFirstListItem(`user = "${$currentUser.id}"`);
 			let score = record['score'];
 			let token = record['token'];
 			let dataId = record.id;
 
+			const streakFields = await streakFieldsForSolve(pb, $currentUser.id, {
+				streak: record.streak,
+				lastStreakDay: record.lastStreakDay
+			});
+
+			await pb.collection('history').create(userData);
+
 			const newData = {
 				user: $currentUser.id,
 				score: score + difficulty * baseValue,
-				token: token + (difficulty * baseValue) / 25
+				token: token + (difficulty * baseValue) / 25,
+				streak: streakFields.streak,
+				lastStreakDay: streakFields.lastStreakDay
 			};
 
 			await pb.collection('data').update(dataId, newData);

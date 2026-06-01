@@ -17,6 +17,7 @@
 	import FaFacebookMessenger from 'svelte-icons/fa/FaFacebookMessenger.svelte';
 	import FaCode from 'svelte-icons/fa/FaCode.svelte';
 	import { FEATURES } from '$lib/features';
+	import { syncStreakForUser } from '$lib/streak';
 
 	let multiplier = 1;
 	let streak = 0;
@@ -39,14 +40,10 @@
 	}
 
 	async function getStreak() {
+		if (!$currentUser?.id) return;
 		try {
-			const record = await pb.collection('data').getList(1, 1, {
-				filter: `user = "${$currentUser.id}"`
-			});
-			if (record.items.length > 0) {
-				streak = record.items[0].streak ?? 0;
-				multiplier = streak < 7 ? streak * 0.25 + 1 : 2.5;
-			}
+			streak = await syncStreakForUser(pb, $currentUser.id);
+			multiplier = streak < 7 ? streak * 0.25 + 1 : 2.5;
 		} catch {
 			/* ignore */
 		}
