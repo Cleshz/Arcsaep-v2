@@ -24,6 +24,6 @@
 
 <!-- svelte-ignore a11y-no-static-element-interactions -->
 <!-- svelte-ignore a11y-click-events-have-key-events -->
-<div class=" mr-2" bind:this={trigger} on:click={togglePicker}>
-  <div class="w-10"><MdInsertEmoticon /></div>
+<div class="text-zinc-400 transition hover:text-red-400" bind:this={trigger} on:click={togglePicker}>
+  <div class="h-6 w-6 sm:h-7 sm:w-7"><MdInsertEmoticon /></div>
 </div>
