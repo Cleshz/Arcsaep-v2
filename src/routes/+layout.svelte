@@ -9,17 +9,21 @@
 
 	export let data;
 
+	function authUser() {
+		return pb.authStore.model;
+	}
+
 	/** PocketBase restores the session synchronously; check before first paint */
 	let authReady =
 		typeof window !== 'undefined' &&
-		getAuthRedirect(window.location.pathname, pb.authStore.isValid) === null;
+		getAuthRedirect(window.location.pathname, pb.authStore.isValid, authUser()) === null;
 
 	function isPathAllowed(pathname: string): boolean {
-		return getAuthRedirect(pathname, pb.authStore.isValid) === null;
+		return getAuthRedirect(pathname, pb.authStore.isValid, authUser()) === null;
 	}
 
 	function verifyAuth(pathname: string): void {
-		const target = getAuthRedirect(pathname, pb.authStore.isValid);
+		const target = getAuthRedirect(pathname, pb.authStore.isValid, authUser());
 		if (target && target !== pathname) {
 			authReady = false;
 			goto(target, { replaceState: true });
@@ -34,7 +38,7 @@
 		authReady = false;
 		if (!to) return;
 
-		const target = getAuthRedirect(to.url.pathname, pb.authStore.isValid);
+		const target = getAuthRedirect(to.url.pathname, pb.authStore.isValid, authUser());
 		if (target && target !== to.url.pathname) {
 			cancel();
 			goto(target, { replaceState: true });

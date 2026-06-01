@@ -7,7 +7,7 @@ export const ssr = false;
 
 export function load({ url }: { url: URL }) {
 	const pathname = url.pathname;
-	const target = getAuthRedirect(pathname, pb.authStore.isValid);
+	const target = getAuthRedirect(pathname, pb.authStore.isValid, pb.authStore.model);
 
 	if (target) {
 		redirect(303, target);

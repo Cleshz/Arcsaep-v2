@@ -69,11 +69,14 @@
 			desc: 'Stats, batches, and trends',
 			accent: 'from-fuchsia-600/20 to-fuchsia-900/10',
 			border: 'border-fuchsia-500/30 hover:border-fuchsia-400',
-			enabled: true
+			enabled: true,
+			adminOnly: true
 		}
 	];
 
-	$: quickLinks = allQuickLinks.filter((link) => link.enabled);
+	$: quickLinks = allQuickLinks.filter(
+		(link) => link.enabled && (!link.adminOnly || $currentUser?.isAdmin === true)
+	);
 
 	$: displayName = $currentUser?.username?.split('_').join(' ') ?? 'Coder';
 	$: avatarUrl = $currentUser?.avatar
@@ -250,12 +253,14 @@
 					>
 						<div class="mb-4 flex items-center justify-between">
 							<h2 class="text-lg font-semibold">Leaderboard</h2>
-							<a
-								href="/analysis"
-								class="text-xs font-medium text-zinc-400 transition hover:text-white"
-							>
-								Full stats
-							</a>
+							{#if $currentUser?.isAdmin === true}
+								<a
+									href="/analysis"
+									class="text-xs font-medium text-zinc-400 transition hover:text-white"
+								>
+									Full stats
+								</a>
+							{/if}
 						</div>
 
 						{#if leaderboard.length === 0}

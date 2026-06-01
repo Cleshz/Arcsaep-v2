@@ -63,10 +63,12 @@
 		{ href: '/events', icon: FaCalendarAlt, text: 'Events', enabled: FEATURES.events },
 		{ href: '/store', icon: FaStoreAlt, text: 'Store', enabled: FEATURES.store },
 		{ href: '/chat', icon: FaFacebookMessenger, text: 'Chat', enabled: true },
-		{ href: '/analysis', icon: TiEye, text: 'Analysis', enabled: true }
+		{ href: '/analysis', icon: TiEye, text: 'Analysis', enabled: true, adminOnly: true }
 	];
 
-	$: items = allNavItems.filter((item) => item.enabled);
+	$: items = allNavItems.filter(
+		(item) => item.enabled && (!item.adminOnly || $currentUser?.isAdmin === true)
+	);
 </script>
 
 <aside

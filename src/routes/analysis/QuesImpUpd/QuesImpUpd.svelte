@@ -1,204 +1,405 @@
 <script lang="ts">
-  import { pb } from "$lib/pocketbase";
-  import { onMount } from "svelte";
+	import { pb } from '$lib/pocketbase';
+	import { onMount } from 'svelte';
 
-  let sectionRef: HTMLElement | null = null;
-  function scrollToSection() {
-    sectionRef?.scrollIntoView({ behavior: "smooth" });
-  }
+	type TestCase = { input: string; output: string };
+	type QuestionRecord = {
+		id: string;
+		name: string;
+		problem: string;
+		difficulty: string;
+		testCase: { case?: string; in: string; out: string }[];
+		created?: string;
+	};
 
-  let questionName: string = "";
-  let questionText: string = "";
-  let searchQuery: string = "";
-  let selectedDifficulty = "2"; // Default difficulty
-  let testCases = Array.from({ length: 6 }, () => ({ input: "", output: "" }));
+	const difficulties = [
+		{ label: 'Easy', value: 'easy', points: '+250' },
+		{ label: 'Medium', value: 'medium', points: '+500' },
+		{ label: 'Hard', value: 'hard', points: '+750' },
+		{ label: 'Very Hard', value: 'difficult', points: '+1000' }
+	] as const;
 
-  async function submitQuestion() {
-    if (!questionName.trim() || !questionText.trim()) {
-      alert("Please enter a question name and description.");
-      return;
-    }
+	let questionName = '';
+	let questionText = '';
+	let selectedDifficulty: (typeof difficulties)[number]['value'] = 'medium';
+	let testCases: TestCase[] = [{ input: '', output: '' }, { input: '', output: '' }];
+	let records: QuestionRecord[] = [];
+	let searchQuery = '';
+	let filterDifficulty = 'all';
+	let expandedId: string | null = null;
+	let submitting = false;
+	let loading = true;
+	let statusMessage = '';
+	let statusError = false;
 
-    try {
-      const formattedTestCases = testCases
-        .filter((tc) => tc.input.trim() !== "" && tc.output.trim() !== "")
-        .map((tc, index) => ({
-          case: (index + 1).toString(),
-          in: tc.input,
-          out: tc.output
-        }));
+	function difficultyBadge(diff: string): string {
+		if (diff === 'easy') return 'badge-easy';
+		if (diff === 'medium') return 'badge-medium';
+		if (diff === 'hard') return 'badge-hard';
+		if (diff === 'difficult') return 'badge-difficult';
+		return 'badge-default';
+	}
 
-      const difficultyMap = {
-        "1": "easy",
-        "2": "normal",
-        "3": "hard",
-        "4": "difficult"
-      };
+	function addTestCase() {
+		testCases = [...testCases, { input: '', output: '' }];
+	}
 
-      const record = await pb.collection("questions").create({
-        name: questionName,
-        problem: questionText,
-        testCase: formattedTestCases,
-        difficulty: 
-          selectedDifficulty === "1"
-            ? "easy"
-            : selectedDifficulty === "2"
-            ? "medium"
-            : selectedDifficulty === "3"
-            ? "hard"
-            : selectedDifficulty === "4"
-            ? "difficult"
-            : "unknown"
-      });
+	function removeTestCase(index: number) {
+		if (testCases.length <= 1) return;
+		testCases = testCases.filter((_, i) => i !== index);
+	}
 
-      console.log("Successfully added:", record);
-      alert("Question submitted successfully!");
+	function resetForm() {
+		questionName = '';
+		questionText = '';
+		selectedDifficulty = 'medium';
+		testCases = [{ input: '', output: '' }, { input: '', output: '' }];
+	}
 
-      // Reset fields after submission
-      questionName = "";
-      questionText = "";
-      testCases = Array.from({ length: 6 }, () => ({ input: "", output: "" }));
-      selectedDifficulty = "2"; // Reset difficulty
+	function showStatus(message: string, isError = false) {
+		statusMessage = message;
+		statusError = isError;
+		setTimeout(() => {
+			statusMessage = '';
+		}, 4000);
+	}
 
-      fetchRecords(); // Refresh records after submission
-    } catch (err: unknown) {
-      console.error("Error submitting question:", err);
-      alert("Error submitting question: " + (err instanceof Error ? err.message : "Unknown error"));
-    }
-  }
+	async function submitQuestion() {
+		if (!questionName.trim() || !questionText.trim()) {
+			showStatus('Enter a title and problem description.', true);
+			return;
+		}
 
-  async function deleteQuestion(id: string) {
-    if (confirm("Are you sure you want to delete this question?")) {
-      try {
-        await pb.collection("questions").delete(id);
-        
-        fetchRecords(); // Refresh records after deletion
-        console.log("Deleted that ques")
-      } catch (err) {
-        console.error("Error deleting question:", err);
-      }
-    }
-  }
+		const formattedTestCases = testCases
+			.filter((tc) => tc.input.trim() !== '' && tc.output.trim() !== '')
+			.map((tc, index) => ({
+				case: String(index + 1),
+				in: tc.input.trim(),
+				out: tc.output.trim()
+			}));
 
-  let records: any[] = [];
+		if (formattedTestCases.length === 0) {
+			showStatus('Add at least one test case with input and output.', true);
+			return;
+		}
 
-  async function fetchRecords() {
-    try {
-      const result = await pb.collection("questions").getFullList();
-      records = result;
-    } catch (err) {
-      console.error("Error fetching records:", err);
-    }
-  }
-//lmao
-  onMount(fetchRecords);
+		submitting = true;
+		try {
+			await pb.collection('questions').create({
+				name: questionName.trim(),
+				problem: questionText.trim(),
+				testCase: formattedTestCases,
+				difficulty: selectedDifficulty
+			});
+			showStatus('Question published successfully.');
+			resetForm();
+			await fetchRecords();
+		} catch (err: unknown) {
+			console.error('Error submitting question:', err);
+			showStatus(
+				err instanceof Error ? err.message : 'Could not save question. Try again.',
+				true
+			);
+		} finally {
+			submitting = false;
+		}
+	}
 
-  const difficulties = [
-    { label: "Easy", value: "1" },
-    { label: "Normal", value: "2" },
-    { label: "Hard", value: "3" },
-    { label: "Difficult", value: "4" }
-  ];
+	async function deleteQuestion(id: string, name: string) {
+		if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+		try {
+			await pb.collection('questions').delete(id);
+			if (expandedId === id) expandedId = null;
+			showStatus('Question removed.');
+			await fetchRecords();
+		} catch (err) {
+			console.error('Error deleting question:', err);
+			showStatus('Could not delete this question.', true);
+		}
+	}
 
-  const difficultyInUpdate = [
-    { label: "All", value: "0" },
-    { label: "Easy", value: "1" },
-    { label: "Normal", value: "2" },
-    { label: "Hard", value: "3" },
-    { label: "Difficult", value: "4" }
-  ];
+	async function fetchRecords() {
+		try {
+			records = (await pb.collection('questions').getFullList({
+				sort: '-created'
+			})) as QuestionRecord[];
+		} catch (err) {
+			console.error('Error fetching questions:', err);
+		}
+	}
 
-  let selectedFilterDifficulty = "0"; // Default to 'All'
+	onMount(async () => {
+		await fetchRecords();
+		loading = false;
+	});
 
-  // Filtered records based on difficulty and search
-  $: filteredRecords = records.filter((record) => {
-    const matchesSearch =
-      record.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      record.problem.toLowerCase().includes(searchQuery.toLowerCase());
+	$: filteredRecords = records.filter((record) => {
+		const q = searchQuery.trim().toLowerCase();
+		const matchesSearch =
+			!q ||
+			record.name.toLowerCase().includes(q) ||
+			record.problem.toLowerCase().includes(q);
+		const matchesDifficulty =
+			filterDifficulty === 'all' || record.difficulty === filterDifficulty;
+		return matchesSearch && matchesDifficulty;
+	});
 
-    const matchesDifficulty =
-      selectedFilterDifficulty === "0" ||
-      (selectedFilterDifficulty === "1" && record.difficulty === "easy") ||
-      (selectedFilterDifficulty === "2" && record.difficulty === "normal") ||
-      (selectedFilterDifficulty === "3" && record.difficulty === "hard") ||
-      (selectedFilterDifficulty === "4" && record.difficulty === "difficult");
-
-    return matchesSearch && matchesDifficulty;
-  });
+	$: countsByDifficulty = difficulties.map((d) => ({
+		...d,
+		count: records.filter((r) => r.difficulty === d.value).length
+	}));
 </script>
 
-<div class="bg-black h-screen flex relative">
-  <div class="h-full w-1/3 p-4 border-r-2 border-white">
-    <h6 class="text-white font-bold">Select Difficulty</h6>
-    <select bind:value={selectedDifficulty} class="w-full h-9 text-white bg-gray-950 border rounded-md border-gray-600">
-      {#each difficulties as { label, value }}
-        <option value={value}>{label}</option>
-      {/each}
-    </select>
+<div class="questions-panel grid gap-8 lg:grid-cols-5">
+	<!-- Create form -->
+	<div class="lg:col-span-2">
+		<div class="panel-card sticky top-6">
+			<h2 class="panel-title">New question</h2>
+			<p class="panel-desc">Add a coding challenge with judge test cases.</p>
 
-    <h6 class="text-white font-bold">Question Name</h6>
-    <input type="text" class="w-full p-2 border rounded-md border-gray-600 bg-gray-950 text-white"
-      placeholder="Enter question name" bind:value={questionName} on:keydown={(e) => e.key === "Enter" && submitQuestion()} />
+			{#if statusMessage}
+				<p
+					class="mt-4 rounded-lg border px-3 py-2 text-sm {statusError
+						? 'border-red-500/40 bg-red-500/10 text-red-200'
+						: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'}"
+					role="status"
+				>
+					{statusMessage}
+				</p>
+			{/if}
 
-    <h6 class="text-white font-bold">Question</h6>
-    <textarea class="w-full h-4/5 mt-2 p-4 border border-gray-300 rounded-lg bg-gray-950 text-white resize-none"
-      placeholder="Write your question..." bind:value={questionText}></textarea>
-  </div>
+			<label class="field-label mt-5" for="q-difficulty">Difficulty</label>
+			<select id="q-difficulty" bind:value={selectedDifficulty} class="field-input">
+				{#each difficulties as d}
+					<option value={d.value}>{d.label} ({d.points} pts)</option>
+				{/each}
+			</select>
 
-  <div class="flex-1 p-4 overflow-auto relative">
-    <table class="border-none w-full ">
-      <thead>
-        <tr class="bg-gray-200">
-          <th class="border border-gray-400 px-4 py-2">Test</th>
-          <th class="border border-gray-400 px-4 py-2">Input</th>
-          <th class="border border-gray-400 px-4 py-2">Expected Output</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each testCases as testCase, index}
-          <tr>
-            <td class="px-4 py-2 text-white font-bold">Test Case {index + 1}</td>
-            <td><input type="text" class="w-full p-2 border rounded-md bg-gray-950 text-white" placeholder="Input" bind:value={testCases[index].input} /></td>
-            <td><input type="text" class="w-full p-2 border rounded-md bg-gray-950 text-white" placeholder="Output" bind:value={testCases[index].output} /></td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
+			<label class="field-label" for="q-name">Title</label>
+			<input
+				id="q-name"
+				type="text"
+				class="field-input"
+				placeholder="e.g. Two Sum"
+				bind:value={questionName}
+			/>
 
-    <div class="mt-5 flex justify-between">
-      <h2 class="text-xl font-bold text-white">All Questions</h2>
-      <div class="flex items-center space-x-4">
-        <select bind:value={selectedFilterDifficulty} class="h-9 text-white bg-gray-950 border rounded-md border-gray-600">
-          {#each difficultyInUpdate as { label, value }}
-            <option value={value}>{label}</option>
-          {/each}
-        </select>
-        <input type="text" class="p-2 rounded border border-gray-500 bg-gray-800 text-white" placeholder="Search Questions..." bind:value={searchQuery} />
-      </div>
-    </div>
+			<label class="field-label" for="q-problem">Problem statement</label>
+			<textarea
+				id="q-problem"
+				class="field-input min-h-[140px] resize-y font-mono text-sm leading-relaxed"
+				placeholder="Describe the task, constraints, and examples…"
+				bind:value={questionText}
+			></textarea>
 
-    <div class="bg-white rounded-lg shadow-md h-80 overflow-auto">
-      {#if filteredRecords.length > 0}
-        {#each filteredRecords as record}
-          <div class="p-4 bg-white rounded-lg shadow-md">
-            <h3 class="text-lg font-semibold">{record.name}</h3>
-            <p class="text-gray-700">{record.problem}</p>
-            <div class="flex justify-between">
-              <h4 class="font-semibold mt-2">Test Cases:</h4>
-              <button class="bg-red-600 p-2 border rounded text-white" on:click={() => deleteQuestion(record.id)}>Delete</button>
-            </div>
-            <ul class="list-disc pl-5 text-gray-600">
-              {#each record.testCase as testCase}
-                <li><strong>Input:</strong> {testCase.in} &nbsp; <strong>Output:</strong> {testCase.out}</li>
-              {/each}
-            </ul>
-          </div>
-        {/each}
-      {:else}
-        <p class="text-gray-500 p-4">No matching questions found.</p>
-      {/if}
-    </div>
+			<div class="mt-6 flex items-center justify-between">
+				<h3 class="text-sm font-semibold text-white">Test cases</h3>
+				<button type="button" class="btn-ghost text-xs" on:click={addTestCase}>+ Add case</button>
+			</div>
 
-    <button class="bg-green-500 text-white text-xl px-6 py-3 rounded-lg mt-4" on:click={submitQuestion}>Submit</button>
-  </div>
+			<div class="mt-2 space-y-2">
+				{#each testCases as _, index}
+					<div class="rounded-xl border border-white/10 bg-black/30 p-3">
+						<div class="mb-2 flex items-center justify-between">
+							<span class="text-xs font-medium text-zinc-500">Case {index + 1}</span>
+							{#if testCases.length > 1}
+								<button
+									type="button"
+									class="text-xs text-zinc-500 hover:text-red-400"
+									on:click={() => removeTestCase(index)}
+								>
+									Remove
+								</button>
+							{/if}
+						</div>
+						<input
+							type="text"
+							class="field-input mb-2 text-sm"
+							placeholder="Input"
+							bind:value={testCases[index].input}
+						/>
+						<input
+							type="text"
+							class="field-input text-sm"
+							placeholder="Expected output"
+							bind:value={testCases[index].output}
+						/>
+					</div>
+				{/each}
+			</div>
+
+			<button
+				type="button"
+				class="btn-primary mt-6 w-full"
+				disabled={submitting}
+				on:click={submitQuestion}
+			>
+				{submitting ? 'Publishing…' : 'Publish question'}
+			</button>
+		</div>
+	</div>
+
+	<!-- Question bank -->
+	<div class="lg:col-span-3">
+		<div class="panel-card">
+			<div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+				<div>
+					<h2 class="panel-title">Question bank</h2>
+					<p class="panel-desc">
+						{records.length} total · {filteredRecords.length} shown
+					</p>
+				</div>
+				<div class="flex flex-wrap gap-2">
+					<select bind:value={filterDifficulty} class="field-input w-auto min-w-[8rem] py-2">
+						<option value="all">All difficulties</option>
+						{#each difficulties as d}
+							<option value={d.value}>{d.label}</option>
+						{/each}
+					</select>
+					<input
+						type="search"
+						class="field-input min-w-[12rem] flex-1 py-2"
+						placeholder="Search title or text…"
+						bind:value={searchQuery}
+					/>
+				</div>
+			</div>
+
+			<div class="mt-4 flex flex-wrap gap-2">
+				{#each countsByDifficulty as d}
+					<span class="rounded-lg border border-white/10 bg-black/20 px-2.5 py-1 text-xs text-zinc-400">
+						{d.label}: <span class="font-medium text-zinc-200">{d.count}</span>
+					</span>
+				{/each}
+			</div>
+
+			{#if loading}
+				<p class="py-12 text-center text-sm text-zinc-500">Loading questions…</p>
+			{:else if filteredRecords.length === 0}
+				<p class="py-12 text-center text-sm text-zinc-500">
+					{records.length === 0
+						? 'No questions yet. Create one on the left.'
+						: 'No questions match your filters.'}
+				</p>
+			{:else}
+				<ul class="mt-4 max-h-[calc(100vh-14rem)] space-y-2 overflow-y-auto pr-1">
+					{#each filteredRecords as record}
+						<li class="rounded-xl border border-white/10 bg-zinc-950/60">
+							<button
+								type="button"
+								class="flex w-full items-start gap-3 p-4 text-left transition hover:bg-white/[0.03]"
+								on:click={() =>
+									(expandedId = expandedId === record.id ? null : record.id)}
+							>
+								<span
+									class="mt-0.5 shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold uppercase {difficultyBadge(
+										record.difficulty
+									)}"
+								>
+									{record.difficulty}
+								</span>
+								<div class="min-w-0 flex-1">
+									<p class="font-semibold text-white">{record.name}</p>
+									<p class="mt-0.5 line-clamp-2 text-sm text-zinc-500">
+										{record.problem}
+									</p>
+								</div>
+								<span class="shrink-0 text-xs text-zinc-600">
+									{record.testCase?.length ?? 0} cases
+								</span>
+							</button>
+
+							{#if expandedId === record.id}
+								<div class="border-t border-white/10 px-4 pb-4 pt-3">
+									<pre
+										class="max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-black/40 p-3 font-mono text-xs leading-relaxed text-zinc-300">{record.problem}</pre>
+
+									<h4 class="mt-4 text-xs font-semibold uppercase tracking-wider text-zinc-500">
+										Test cases
+									</h4>
+									<ul class="mt-2 space-y-2">
+										{#each record.testCase ?? [] as tc, i}
+											<li
+												class="rounded-lg border border-white/5 bg-black/30 px-3 py-2 font-mono text-xs text-zinc-400"
+											>
+												<span class="text-zinc-600">#{i + 1}</span>
+												<span class="text-zinc-500"> in:</span>
+												{tc.in}
+												<span class="text-zinc-500"> → out:</span>
+												{tc.out}
+											</li>
+										{/each}
+									</ul>
+
+									<div class="mt-4 flex flex-wrap gap-2">
+										<a
+											href="/editor/{record.id}"
+											class="btn-ghost text-sm"
+											target="_blank"
+											rel="noopener noreferrer"
+										>
+											Open in editor
+										</a>
+										<button
+											type="button"
+											class="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-sm text-red-300 transition hover:bg-red-500/20"
+											on:click={() => deleteQuestion(record.id, record.name)}
+										>
+											Delete
+										</button>
+									</div>
+								</div>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
+	</div>
 </div>
+
+<style>
+	.panel-card {
+		@apply rounded-2xl border border-white/10 bg-zinc-900/50 p-5 backdrop-blur-md;
+	}
+
+	.panel-title {
+		@apply text-lg font-semibold text-white;
+	}
+
+	.panel-desc {
+		@apply mt-1 text-sm text-zinc-500;
+	}
+
+	.field-label {
+		@apply mt-4 block text-xs font-medium uppercase tracking-wider text-zinc-500;
+	}
+
+	.field-input {
+		@apply mt-1.5 w-full rounded-xl border border-white/10 bg-zinc-950/80 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-fuchsia-500/50 focus:ring-1 focus:ring-fuchsia-500/30;
+	}
+
+	.btn-primary {
+		@apply rounded-xl bg-fuchsia-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-fuchsia-500 disabled:cursor-not-allowed disabled:opacity-50;
+	}
+
+	.btn-ghost {
+		@apply rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-zinc-300 transition hover:border-white/20 hover:bg-white/10 hover:text-white;
+	}
+
+	.badge-easy {
+		@apply bg-emerald-500/15 text-emerald-300;
+	}
+	.badge-medium {
+		@apply bg-sky-500/15 text-sky-300;
+	}
+	.badge-hard {
+		@apply bg-amber-500/15 text-amber-300;
+	}
+	.badge-difficult {
+		@apply bg-red-500/15 text-red-300;
+	}
+	.badge-default {
+		@apply bg-zinc-500/15 text-zinc-400;
+	}
+</style>
