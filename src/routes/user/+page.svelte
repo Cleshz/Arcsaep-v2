@@ -2,23 +2,28 @@
 	// @ts-nocheck
 	import FaSearch from 'svelte-icons/fa/FaSearch.svelte';
 	import MdSort from 'svelte-icons/md/MdSort.svelte';
-	import FaFilter from 'svelte-icons/fa/FaFilter.svelte';
 	import { pb } from '$lib/pocketbase';
 	import UserCard from '$lib/User/UserCard.svelte';
-	import Header from '../Navbar/Header.svelte';
-	import { Popover } from 'flowbite-svelte';
-	import { slide } from 'svelte/transition';
+	import SimpleLoader from '$lib/Loaders/SimpleLoader.svelte';
 	import { onMount } from 'svelte';
 
-	let placement: string = 'bottom';
-	let allUsers: any[] = [];
-	let filterUsers: any[] = [];
-	let showDescription: boolean = true;
-	let showFilter: boolean = true;
-	let userInput: string;
-	let Batch: string = 'ALL';
+	type UserRow = {
+		avatar: string;
+		userid: string;
+		batch: string;
+		username: string;
+		pronouns: string;
+		jdate: string;
+		score: number;
+	};
 
-	let bOptions = [
+	let allUsers: UserRow[] = [];
+	let loading = true;
+	let userInput = '';
+	let batchFilter = 'ALL';
+	let sortBy: 'score' | 'name' = 'score';
+
+	const bOptions = [
 		'ALL',
 		'2020 INT MCA',
 		'2021 INT MCA',
@@ -33,127 +38,168 @@
 		'2024 BCA'
 	];
 
+	$: displayedUsers = (() => {
+		let list = [...allUsers];
+
+		if (batchFilter !== 'ALL') {
+			list = list.filter((u) => u.batch === batchFilter);
+		}
+
+		const q = userInput.trim().toLowerCase();
+		if (q) {
+			list = list.filter((u) => u.username?.toLowerCase().includes(q));
+		}
+
+		if (sortBy === 'name') {
+			list.sort((a, b) => a.username.localeCompare(b.username));
+		} else {
+			list.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+		}
+
+		return list;
+	})();
+
 	async function getAllUsers() {
 		const records = await pb.collection('data').getFullList({
 			expand: 'user',
 			sort: '-score'
 		});
 
-		allUsers = records.map((element) => ({
-			avatar: element.expand?.user?.avatar,
-			userid: element.expand?.user?.id,
-			batch: element.expand?.user?.batch,
-			
-			username: element.expand?.user?.username,
-			pronouns: element.expand?.user?.pronouns,
-			jdate: element.expand?.user?.created,
-			score: element.score
-		}));
-		filterUsers = allUsers;
-
-
+		allUsers = records
+			.filter((element) => element.expand?.user)
+			.map((element) => ({
+				avatar: element.expand.user.avatar,
+				userid: element.expand.user.id,
+				batch: element.expand.user.batch,
+				username: element.expand.user.username,
+				pronouns: element.expand.user.pronouns,
+				jdate: element.expand.user.created,
+				score: element.score ?? 0
+			}));
 	}
-	onMount(() => {
-		getAllUsers();
-	});
 
-	function filterBybatch() {
-		filterUsers = allUsers;
-		if (Batch === 'ALL') {
-		} else {
-			filterUsers = filterUsers.filter((record) => record.batch === Batch);
+	function toggleSort() {
+		sortBy = sortBy === 'score' ? 'name' : 'score';
+	}
+
+	onMount(async () => {
+		try {
+			await getAllUsers();
+		} finally {
+			loading = false;
 		}
-	}
+	});
 </script>
 
+<div class="users-page relative min-h-screen overflow-x-hidden pb-16 text-white">
+	<div
+		class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(220,38,38,0.18),transparent)]"
+		aria-hidden="true"
+	></div>
+	<div
+		class="pointer-events-none absolute right-0 top-1/4 h-80 w-80 rounded-full bg-red-600/10 blur-3xl"
+		aria-hidden="true"
+	></div>
 
+	<div class="relative mx-auto max-w-6xl px-6 pt-8">
+		<header class="mb-8">
+			<p class="text-sm font-medium uppercase tracking-widest text-red-400/90">Directory</p>
+			<h1 class="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
+				<span class="bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-transparent">
+					Users
+				</span>
+			</h1>
+			<p class="mt-2 text-sm text-zinc-400">
+				Browse members, filter by batch, and search by username.
+			</p>
+		</header>
 
-<Header name="Users" />
-<div class="ml-10 mr-14 flex flex-row">
-	<input
-		class="mb-10 mt-7 w-full rounded-lg border-2 border-solid border-[#2B3040] bg-[#222630]
-      px-4 py-3 text-xl text-white outline-none
-       transition-colors duration-100 focus:border-[#596A95]"
-		name="text"
-		placeholder="Enter email or username"
-		type="text"
-		bind:value={userInput}
-	/>
-	<button class="-ml-16 mb-2 w-8 cursor-pointer text-white"><FaSearch /></button>
-</div>
+		{#if loading}
+			<div class="flex min-h-[40vh] items-center justify-center">
+				<SimpleLoader />
+			</div>
+		{:else}
+			<!-- Toolbar -->
+			<div
+				class="mb-6 flex flex-col gap-3 rounded-2xl border border-white/10 bg-zinc-900/50 p-4 backdrop-blur-md sm:flex-row sm:items-center"
+			>
+				<div class="relative min-w-0 flex-1">
+					<span
+						class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-500"
+					>
+						<FaSearch />
+					</span>
+					<input
+						class="w-full rounded-xl border border-white/10 bg-black/40 py-2.5 pl-10 pr-4 text-white outline-none transition placeholder:text-zinc-600 focus:border-red-500/40 focus:ring-1 focus:ring-red-500/30"
+						placeholder="Search by username…"
+						type="search"
+						bind:value={userInput}
+						autocomplete="off"
+					/>
+				</div>
 
-<div class="button-container absolute right-0 -mt-8 mr-32 block w-6">
-	<button
-		class="w-6"
-		on:click={() =>
-			(filterUsers = filterUsers.sort((a, b) => {
-				if (a.username < b.username) {
-					return -1;
-				}
-				if (a.username > b.username) {
-					return 1;
-				}
-				return 0;
-			}))}><MdSort /></button
-	>
-	{#if showDescription}
-		<div class="description z-1 absolute hidden cursor-default p-1 text-white">
-			Sort Alphabetically
-		</div>
-	{/if}
-</div>
-<div class="input-container absolute right-0 -mt-7 mr-16 block w-6">
-	<button class="w-4" id="user1"><FaFilter /></button>
-	<Popover
-		triggeredBy="#user1"
-		trigger="hover"
-		{placement}
-		class="text-l my-3 rounded-lg border bg-black text-center font-light  shadow-none"
-		transition={slide}
-	>
-		<select class="inputBox" bind:value={Batch} on:change={filterBybatch}>
-			{#each bOptions as value}
-				<option {value}>{value}</option>
-			{/each}
-		</select>
-	</Popover>
-	<!-- {#if showFilter}
-      <div class="description z-1 hidden absolute text-white">
-        <select class="inputBox" bind:value={Batch} on:change={filterBybatch}>
-          {#each bOptions as value}
-            <option {value}>{value}</option>
-          {/each}
-        </select>
-      </div>
-    {/if} -->
-</div>
-<div class="ml-2 flex flex-wrap gap-16">
-	{#key filterUsers}
-		{#each filterUsers as user}
-			<UserCard
-				avatar={user.avatar}
-				username={user.username}
-				userid={user.userid}
-				batch={user.batch}
-				created={user.jdate}
-				pronouns={user.pronouns}
-				search={userInput}
-				score={user.score}
-			/>
-		{/each}
-	{/key}
-</div>
+				<div class="flex shrink-0 flex-wrap items-center gap-2">
+					<label class="sr-only" for="batch-filter">Filter by batch</label>
+					<select
+						id="batch-filter"
+						class="rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-sm text-white outline-none focus:border-red-500/40 focus:ring-1 focus:ring-red-500/30"
+						bind:value={batchFilter}
+					>
+						{#each bOptions as value}
+							<option {value}>{value === 'ALL' ? 'All batches' : value}</option>
+						{/each}
+					</select>
 
+					<button
+						type="button"
+						class="flex items-center gap-2 rounded-xl border border-white/10 bg-zinc-800/80 px-3 py-2.5 text-sm font-medium text-zinc-200 transition hover:border-red-500/30 hover:bg-red-500/10 hover:text-white"
+						on:click={toggleSort}
+						title={sortBy === 'score' ? 'Sorted by score' : 'Sorted A–Z'}
+					>
+						<span class="h-5 w-5"><MdSort /></span>
+						{sortBy === 'score' ? 'By score' : 'A–Z'}
+					</button>
+				</div>
+			</div>
+
+			<p class="mb-4 text-sm text-zinc-500">
+				{displayedUsers.length} user{displayedUsers.length === 1 ? '' : 's'}
+				{#if batchFilter !== 'ALL'}
+					<span class="text-zinc-600">·</span>
+					<span class="text-zinc-400">{batchFilter}</span>
+				{/if}
+			</p>
+
+			{#if displayedUsers.length === 0}
+				<div
+					class="rounded-2xl border border-white/10 bg-zinc-900/50 py-16 text-center backdrop-blur-md"
+				>
+					<p class="font-medium text-zinc-300">No users found</p>
+					<p class="mt-1 text-sm text-zinc-500">Try a different search or batch filter.</p>
+				</div>
+			{:else}
+				<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+					{#each displayedUsers as user (user.userid)}
+						<UserCard
+							avatar={user.avatar}
+							username={user.username}
+							userid={user.userid}
+							batch={user.batch}
+							created={user.jdate}
+							pronouns={user.pronouns}
+							score={user.score}
+						/>
+					{/each}
+				</div>
+			{/if}
+		{/if}
+	</div>
+</div>
 
 <style>
-	.button-container:hover .description {
-		display: block;
-		transform: translate(-50%);
-		font-size: 10px;
-		width: 100px;
-	}
-
-	.inputBox {
-		@apply w-32 rounded-md bg-black p-2 text-white outline-none;
+	.users-page :global(section) {
+		height: auto;
+		scroll-snap-align: none;
+		scroll-snap-stop: normal;
 	}
 </style>
