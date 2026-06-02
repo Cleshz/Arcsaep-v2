@@ -2,7 +2,8 @@
 	// @ts-nocheck
 	import { onDestroy, onMount } from 'svelte';
 	import * as monaco from 'monaco-editor';
-	import { currentUser, pb, judgeLink } from '$lib/pocketbase';
+	import { currentUser, pb, judgeHeaders, judgeLink, judgeRapidApiKey } from '$lib/pocketbase';
+	import { streakFieldsForSolve } from '$lib/streak';
 	import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
 	import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
 	import cssWorker from 'monaco-editor/esm/vs/language/css/css.worker?worker';
@@ -173,13 +174,11 @@
 		success = 0;
 		running = true;
 		OutputResult = 'wait';
+
 		const url = `${judgeLink}/submissions/batch?base64_encoded=true&wait=false&fields=*`;
 		const options = {
 			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
-			},
+			headers: judgeHeaders(true),
 			body: JSON.stringify({
 				submissions: submissions.map((sub) => ({
 					language_id: sub.language_id,
@@ -194,7 +193,12 @@
 			const response = await fetch(url, options);
 			const result = await response.json();
 
-			let tokens = result.map((element) => element.token);
+			const created = Array.isArray(result) ? result : result?.submissions;
+			if (!Array.isArray(created)) {
+				throw new Error(result?.message ?? 'Unexpected Judge0 batch response.');
+			}
+
+			let tokens = created.map((element) => element.token);
 
 			let allDone = false;
 			let submissionResult;
@@ -253,9 +257,7 @@
 
 		const options = {
 			method: 'GET',
-			headers: {
-				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
-			}
+			headers: judgeHeaders()
 		};
 
 		try {
@@ -275,16 +277,24 @@
 				attempted: data.question
 			};
 
-			await pb.collection('history').create(userData);
 			const record = await pb.collection('data').getFirstListItem(`user = "${$currentUser.id}"`);
 			let score = record['score'];
 			let token = record['token'];
 			let dataId = record.id;
 
+			const streakFields = await streakFieldsForSolve(pb, $currentUser.id, {
+				streak: record.streak,
+				lastStreakDay: record.lastStreakDay
+			});
+
+			await pb.collection('history').create(userData);
+
 			const newData = {
 				user: $currentUser.id,
 				score: score + difficulty * baseValue,
-				token: token + (difficulty * baseValue) / 25
+				token: token + (difficulty * baseValue) / 25,
+				streak: streakFields.streak,
+				lastStreakDay: streakFields.lastStreakDay
 			};
 
 			await pb.collection('data').update(dataId, newData);

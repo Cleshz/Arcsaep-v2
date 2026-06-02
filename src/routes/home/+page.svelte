@@ -4,6 +4,7 @@
 	import AdminCard from '$lib/User/AdminCard.svelte';
 	import SimpleLoader from '$lib/Loaders/SimpleLoader.svelte';
 	import { FEATURES } from '$lib/features';
+	import { syncStreakForUser } from '$lib/streak';
 
 	type LeaderEntry = {
 		username: string;
@@ -95,7 +96,8 @@
 			await pb.collection('data').create({
 				user: $currentUser.id,
 				score: 0,
-				token: 0
+				token: 0,
+				streak: 0
 			});
 			await pb.collection('users').update($currentUser.id, { newUser: false });
 		}
@@ -121,10 +123,11 @@
 		);
 		rank = myIndex >= 0 ? myIndex + 1 : null;
 
+		streak = await syncStreakForUser(pb, $currentUser.id);
+
 		const record = await pb.collection('data').getFirstListItem(`user = "${$currentUser.id}"`);
 		score = record.score ?? 0;
 		token = record.token ?? 0;
-		streak = record.streak ?? 0;
 
 		admins = resultList.filter((row: any) => row.expand?.user?.isAdmin);
 	}
