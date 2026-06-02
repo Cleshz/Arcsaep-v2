@@ -2,7 +2,7 @@ import PocketBase from 'pocketbase';
 import { writable } from 'svelte/store';
 
 // export const pbLink: string = 'https://arcsaep.pockethost.io/';
-export const pbLink: string = 'http://ec2-13-201-97-68.ap-south-1.compute.amazonaws.com/';
+export const pbLink: string = 'https://clash.qd.je/';
 
 /** Judge0 API base URL (no trailing slash) */
 // export const judgeLink: string = 'https://judge.arcsaep.site';

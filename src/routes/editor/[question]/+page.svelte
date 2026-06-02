@@ -170,6 +170,13 @@
 		showDialog = false;
 	}
 
+	const JUDGE_POLL_INTERVAL_MS = 700;
+	const JUDGE_MAX_POLL_ATTEMPTS = 25;
+
+	function sleep(ms: number) {
+		return new Promise((resolve) => setTimeout(resolve, ms));
+	}
+
 	async function runBatch(submissions: any) {
 		success = 0;
 		running = true;
@@ -200,18 +207,20 @@
 
 			let tokens = created.map((element) => element.token);
 
-			let allDone = false;
 			let submissionResult;
+			let attempts = 0;
+			while (attempts < JUDGE_MAX_POLL_ATTEMPTS) {
+				attempts += 1;
+				submissionResult = await getOutput(tokens);
+				const allDone = submissionResult?.submissions?.every(
+					(sub) => sub.status.id !== 1 && sub.status.id !== 2
+				);
+				if (allDone) break;
+				await sleep(JUDGE_POLL_INTERVAL_MS);
+			}
 
-			while (!allDone) {
-				try {
-					submissionResult = await getOutput(tokens);
-					allDone = submissionResult.submissions.every(
-						(sub) => sub.status.id !== 1 && sub.status.id !== 2
-					);
-				} catch (error) {
-					console.error('Error fetching output:', error);
-				}
+			if (!submissionResult?.submissions) {
+				throw new Error('Judge0 polling failed. Please try again.');
 			}
 
 			if (submissionResult) {
