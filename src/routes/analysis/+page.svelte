@@ -92,6 +92,13 @@
 		]
 	};
 
+	function isAutoCancelledError(err: unknown): boolean {
+		return (
+			err instanceof Error &&
+			err.message.toLowerCase().includes('autocancel')
+		);
+	}
+
 	const pieOptions = {
 		responsive: true,
 		maintainAspectRatio: false,
@@ -157,9 +164,18 @@
 	onMount(async () => {
 		try {
 			const [userRows, historyRows, questions] = await Promise.all([
-				pb.collection('data').getFullList({ sort: '-score', expand: 'user' }),
-				pb.collection('history').getFullList(),
-				pb.collection('questions').getFullList({ fields: 'id,name,difficulty' })
+				pb.collection('data').getFullList({
+					sort: '-score',
+					expand: 'user',
+					requestKey: 'analysis-data'
+				}),
+				pb.collection('history').getFullList({
+					requestKey: 'analysis-history'
+				}),
+				pb.collection('questions').getFullList({
+					fields: 'id,name,difficulty',
+					requestKey: 'analysis-questions'
+				})
 			]);
 
 			const solvesByUser: Record<string, number> = {};
@@ -262,6 +278,10 @@
 				}))
 				.sort((a, b) => b.solves - a.solves);
 		} catch (err: unknown) {
+			if (isAutoCancelledError(err)) {
+				error = null;
+				return;
+			}
 			error = err instanceof Error ? err.message : 'Failed to load analytics';
 		} finally {
 			loading = false;

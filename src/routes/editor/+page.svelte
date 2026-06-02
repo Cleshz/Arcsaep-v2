@@ -14,7 +14,7 @@
 	import { code as cCode } from '$lib/languages/c_code';
 	import { code as cSCode } from '$lib/languages/cS_code';
 	import CodeRunLoader from '$lib/Loaders/CodeRunLoader.svelte';
-	import { judgeLink } from '$lib/pocketbase';
+	import { judgeHeaders, judgeLink, judgeRapidApiKey } from '$lib/pocketbase';
 	import EditorToolbar from './EditorToolbar.svelte';
 
 	let OutputResult: string;
@@ -85,10 +85,7 @@
 		const url = `${judgeLink}/submissions?base64_encoded=true&wait=false&fields=*`;
 		const options = {
 			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
-			},
+			headers: judgeHeaders(true),
 			body: JSON.stringify({
 				language_id: lang,
 				source_code: btoa(editor.getValue())
@@ -127,9 +124,7 @@
 		const url = `${judgeLink}/submissions/${tokenId}?base64_encoded=true&fields=*`;
 		const options = {
 			method: 'GET',
-			headers: {
-				'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
-			}
+			headers: judgeHeaders()
 		};
 
 		try {

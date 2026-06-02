@@ -93,7 +93,9 @@ async function resolveLastStreakDay(
  * Returns the streak value to display.
  */
 export async function syncStreakForUser(pb: PocketBase, userId: string): Promise<number> {
-	const record = await pb.collection('data').getFirstListItem(`user = "${userId}"`);
+	const record = await pb.collection('data').getFirstListItem(`user = "${userId}"`, {
+		requestKey: `streak-${userId}`
+	});
 	const row = record as StreakRecord & { id: string };
 	const lastDay = await resolveLastStreakDay(pb, userId, row);
 	const current = row.streak ?? 0;

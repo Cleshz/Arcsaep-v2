@@ -30,8 +30,9 @@
 
 	<div class="flex items-center gap-2">
 		<slot name="extra" />
+		Select Language:
 		<select
-			class="rounded-lg border border-white/10 bg-zinc-900 px-3 py-2 text-sm text-white outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/30"
+			class="rounded-lg border border-white/10 bg-zinc-900 pl-4 appearance-none py-2 text-sm text-white outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/30"
 			on:change={onLanguageChange}
 			disabled={running}
 		>
@@ -52,7 +53,7 @@
 				<span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
 				Running…
 			{:else}
-				▶ Run
+				 Run
 			{/if}
 		</button>
 	</div>
