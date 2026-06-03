@@ -73,14 +73,12 @@
 		difficultyLabel = record.difficulty ?? '';
 		difficulty =
 			record.difficulty === 'easy'
-				? 1
+				? 5
 				: record.difficulty === 'medium'
-					? 2
+					? 10
 					: record.difficulty === 'hard'
-						? 3
-						: record.difficulty === 'difficulty'
-							? 4
-							: difficulty;
+						? 30
+							: 60;
 	}
 
 	onMount(async () => {

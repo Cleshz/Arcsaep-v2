@@ -37,7 +37,7 @@
 			disabled={running}
 		>
 			<option value="py">Python</option>
-			<option value="js">JavaScript</option>
+			<option value="js">JS</option>
 			<option value="java">Java</option>
 			<option value="c">C</option>
 			<option value="c#">C#</option>
