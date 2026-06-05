@@ -14,7 +14,7 @@
 	import { code as cCode } from '$lib/languages/c_code';
 	import { code as cSCode } from '$lib/languages/cS_code';
 	import CodeRunLoader from '$lib/Loaders/CodeRunLoader.svelte';
-	import { judgeHeaders, judgeLink, judgeRapidApiKey } from '$lib/pocketbase';
+	import { runSubmission } from '$lib/submissions';
 	import EditorToolbar from './EditorToolbar.svelte';
 
 	let OutputResult: string;
@@ -82,56 +82,17 @@
 	async function runCode() {
 		running = true;
 		OutputResult = 'wait';
-		const url = `${judgeLink}/submissions?base64_encoded=true&wait=false&fields=*`;
-		const options = {
-			method: 'POST',
-			headers: judgeHeaders(true),
-			body: JSON.stringify({
-				language_id: lang,
-				source_code: btoa(editor.getValue())
-			})
-		};
 		try {
-			const response = await fetch(url, options);
-			const result = await response.json();
-			const tokenId = result['token'];
-			let statusCode = 1;
-			let submissionResult;
-			while (statusCode == 1 || statusCode == 2) {
-				try {
-					submissionResult = await getOutput(tokenId);
-					statusCode = submissionResult.status.id;
-				} catch (error) {
-					console.log('Error in statuscode');
-				}
-			}
-			if (submissionResult) {
-				if (submissionResult.stdout != null) {
-					OutputResult = atob(submissionResult.stdout);
-				} else {
-					OutputResult = atob(submissionResult.compile_output || submissionResult.stderr);
-				}
-			}
+			const result = await runSubmission({
+				sourceCode: editor.getValue(),
+				language: lang
+			});
+			OutputResult = result.output || result.status || 'Done';
 		} catch (error) {
 			console.error(error);
-			OutputResult = 'Failed to run code. Check your connection and try again.';
+			OutputResult = error instanceof Error ? error.message : 'Failed to run code.';
 		} finally {
 			running = false;
-		}
-	}
-
-	async function getOutput(tokenId: string) {
-		const url = `${judgeLink}/submissions/${tokenId}?base64_encoded=true&fields=*`;
-		const options = {
-			method: 'GET',
-			headers: judgeHeaders()
-		};
-
-		try {
-			const response = await fetch(url, options);
-			return await response.json();
-		} catch (error) {
-			console.error({ error });
 		}
 	}
 </script>

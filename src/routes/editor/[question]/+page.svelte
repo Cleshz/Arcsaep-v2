@@ -2,8 +2,8 @@
 	// @ts-nocheck
 	import { onDestroy, onMount } from 'svelte';
 	import * as monaco from 'monaco-editor';
-	import { currentUser, pb, judgeHeaders, judgeLink, judgeRapidApiKey } from '$lib/pocketbase';
-	import { streakFieldsForSolve } from '$lib/streak';
+	import { pb } from '$lib/pocketbase';
+	import { runSubmission, submitSolution } from '$lib/submissions';
 	import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
 	import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
 	import cssWorker from 'monaco-editor/esm/vs/language/css/css.worker?worker';
@@ -33,8 +33,9 @@
 	let difficultyLabel = '';
 	let success: number = 0;
 	let difficulty: number = 0;
-	const baseValue: number = 250;
 	let submitButtonToggled: boolean = false;
+	let submitting = false;
+	let submitError = '';
 	let running = false;
 
 	let editorElement: HTMLDivElement;
@@ -168,147 +169,70 @@
 		showDialog = false;
 	}
 
-	const JUDGE_POLL_INTERVAL_MS = 700;
-	const JUDGE_MAX_POLL_ATTEMPTS = 25;
-
-	function sleep(ms: number) {
-		return new Promise((resolve) => setTimeout(resolve, ms));
-	}
-
-	async function runBatch(submissions: any) {
+	async function runCode() {
 		success = 0;
+		submitError = '';
 		running = true;
 		OutputResult = 'wait';
 
-		const url = `${judgeLink}/submissions/batch?base64_encoded=true&wait=false&fields=*`;
-		const options = {
-			method: 'POST',
-			headers: judgeHeaders(true),
-			body: JSON.stringify({
-				submissions: submissions.map((sub) => ({
-					language_id: sub.language_id,
-					source_code: btoa(sub.source_code),
-					stdin: sub.stdin ? btoa(sub.stdin) : undefined,
-					expected_output: btoa(sub.out)
-				}))
-			})
-		};
-
 		try {
-			const response = await fetch(url, options);
-			const result = await response.json();
+			const result = await runSubmission({
+				questionId: data.question,
+				sourceCode: editor.getValue(),
+				language: lang
+			});
 
-			const created = Array.isArray(result) ? result : result?.submissions;
-			if (!Array.isArray(created)) {
-				throw new Error(result?.message ?? 'Unexpected Judge0 batch response.');
-			}
-
-			let tokens = created.map((element) => element.token);
-
-			let submissionResult;
-			let attempts = 0;
-			while (attempts < JUDGE_MAX_POLL_ATTEMPTS) {
-				attempts += 1;
-				submissionResult = await getOutput(tokens);
-				const allDone = submissionResult?.submissions?.every(
-					(sub) => sub.status.id !== 1 && sub.status.id !== 2
-				);
-				if (allDone) break;
-				await sleep(JUDGE_POLL_INTERVAL_MS);
-			}
-
-			if (!submissionResult?.submissions) {
-				throw new Error('Judge0 polling failed. Please try again.');
-			}
-
-			if (submissionResult) {
-				let k = 0;
-				submissionResult.submissions.forEach((element) => {
-					testCases[k]['fail'] = element.status.id !== 3;
-
-					if (element.stdout != null) {
-						OutputResult = atob(element.stdout);
-					} else {
-						OutputResult = atob(element.compile_output || element.stderr);
-					}
-					testCases[k]['userOut'] = OutputResult;
-					k += 1;
-				});
-			}
-
-			testCases.forEach((testCase) => {
-				if (!testCase.fail) {
-					success += 1;
+			const cases = result.verdict?.cases ?? [];
+			cases.forEach((testCase) => {
+				if (testCases[testCase.index]) {
+					testCases[testCase.index]['fail'] = !testCase.passed;
+					testCases[testCase.index]['userOut'] = testCase.output;
 				}
 			});
+
+			success = result.verdict?.passedCount ?? 0;
+			OutputResult = cases[cases.length - 1]?.output || 'Done';
 			testCases = testCases;
 		} catch (error) {
 			console.error(error);
+			OutputResult = '';
+			submitError = error instanceof Error ? error.message : 'Failed to run code.';
 		} finally {
 			running = false;
 		}
 	}
 
-	async function runCode() {
-		const submissions = testCases.map((testCase) => ({
-			language_id: lang,
-			source_code: editor.getValue(),
-			stdin: testCase.in,
-			out: testCase.out
-		}));
-		await runBatch(submissions);
-	}
-
-	async function getOutput(tokens) {
-		const url = `${judgeLink}/submissions/batch?tokens=${tokens}&base64_encoded=true`;
-
-		const options = {
-			method: 'GET',
-			headers: judgeHeaders()
-		};
-
-		try {
-			const response = await fetch(url, options);
-			return await response.json();
-		} catch (error) {
-			console.error('Error fetching submission output:', error);
-			return null;
-		}
-	}
-
 	async function submitOutput() {
-		if (success == 6) {
+		if (success === testCases.length && testCases.length > 0 && !submitting) {
+			submitting = true;
+			submitError = '';
 			submitButtonToggled = true;
-			const userData = {
-				user: $currentUser.id,
-				attempted: data.question
-			};
 
-			const record = await pb.collection('data').getFirstListItem(`user = "${$currentUser.id}"`);
-			let score = record['score'];
-			let token = record['token'];
-			let dataId = record.id;
+			try {
+				const result = await submitSolution({
+					questionId: data.question,
+					sourceCode: editor.getValue(),
+					language: lang
+				});
 
-			const streakFields = await streakFieldsForSolve(pb, $currentUser.id, {
-				streak: record.streak,
-				lastStreakDay: record.lastStreakDay
-			});
+				if (!result.solved) {
+					submitButtonToggled = false;
+					submitError = result.message ?? 'Submission was not accepted.';
+					return;
+				}
 
-			await pb.collection('history').create(userData);
-
-			const newData = {
-				user: $currentUser.id,
-				score: score + difficulty * baseValue,
-				token: token + (difficulty * baseValue) / 25,
-				streak: streakFields.streak,
-				lastStreakDay: streakFields.lastStreakDay
-			};
-
-			await pb.collection('data').update(dataId, newData);
-			openModal(SubmissionSuccess, {
-				title: 'Submission Successful!',
-				message: 'Your answer has been submitted successfully.'
-			});
+				openModal(SubmissionSuccess, {
+					title: 'Submission Successful!',
+					message: result.reward
+						? `Accepted. You earned ${result.reward.score} score and ${result.reward.token} tokens.`
+						: 'Your answer has been submitted successfully.'
+				});
+			} catch (error) {
+				submitButtonToggled = false;
+				submitError = error instanceof Error ? error.message : 'Submission failed.';
+			} finally {
+				submitting = false;
+			}
 		}
 	}
 
@@ -413,19 +337,24 @@
 			>
 				<div class="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-2">
 					<span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Test results</span>
-					{#if success === 6 && !submitButtonToggled}
+					{#if success === testCases.length && testCases.length > 0 && !submitButtonToggled}
 						<button
 							type="button"
 							class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
 							on:click={submitOutput}
+							disabled={submitting}
 						>
-							Submit solution
+							{submitting ? 'Submitting...' : 'Submit solution'}
 						</button>
 					{/if}
 				</div>
 
 				<div class="min-h-0 flex-1 overflow-hidden p-3">
-					{#if !OutputResult}
+					{#if submitError}
+						<p class="flex h-full items-center justify-center text-sm text-red-400">
+							{submitError}
+						</p>
+					{:else if !OutputResult}
 						<p class="flex h-full items-center justify-center text-sm text-zinc-500">
 							Run your code to execute all test cases.
 						</p>
